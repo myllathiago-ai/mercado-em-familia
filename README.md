@@ -20,7 +20,12 @@ Dados em `localStorage` (neste aparelho), sem dados de exemplo.
   Carrefour, Assaí, Atacadão, Pão de Açúcar, Dia, Extra — último usado fica
   pré-selecionado no próximo registro; botão "Adicionar / editar mercados"
   salva mercado novo, renomeia — atualizando o histórico — e remove da lista)
-  e data. Mostra também o preço
+  e data. Itens ticados como comprados sem preço aparecem no topo da aba
+  Compras em laranja ("⏳ Falta o preço"), tocar abre o registro já preenchido;
+  ao salvar, o item sai dos pendentes. Importação de preços por link
+  (`?compras=` base64url com {compras:[...]}): fluxo da nota fiscal — Thiago
+  manda a foto no chat, Ultron lê e devolve o link, abrir importa pro
+  histórico (sem duplicar) e baixa pendentes de mesmo nome. Mostra também o preço
   normalizado (R$/kg ou R$/L). Registros antigos (qtd+unidade) são convertidos
   na leitura. Botão de foto abre câmera/galeria e mostra
   prévia (aviso discreto: em breve preenche sozinho). Histórico agrupado por mês
@@ -29,7 +34,7 @@ Dados em `localStorage` (neste aparelho), sem dados de exemplo.
   com seta ↑↓ e cor, ordenado por maior alta; tocar mostra histórico mês → preço.
 - **Configurações**: nome da pessoa (subtítulo "lista de <nome>") e tema escuro/claro.
 - Instalável (manifest + ícones), service worker com cache
-  `mercado-em-familia-v5-2026-12-25`, assets `?v=5`, atualização automática
+  `mercado-em-familia-v6-2026-12-25`, assets `?v=6`, atualização automática
   via `controllerchange` (mesmo padrão do Meu Repertório).
 
 ## Como testar

@@ -25,6 +25,7 @@ if (!mercados.includes(ultimoMercado)) {
 let tema = ler('compras:tema', 'escuro');
 let visao = 'lista';
 let compraEditandoId = null;
+let vinculoItem = null; // { listaId, itemId } quando o preço vem de um item da lista
 let comparativoAberto = null;
 
 const dinheiro = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -257,10 +258,10 @@ function renderLista() {
 function alternarComprado(item) {
   item.comprado = !item.comprado;
   persistir(); renderLista();
-  if (item.comprado) {
-    mostrarModal('Comprado! 🛒', `Quer registrar o preço de “${item.nome}” pro comparativo? Leva 10 segundos.`, [
+  if (item.comprado && !item.compraId) {
+    mostrarModal('Comprado! 🛒', `Quer registrar o preço de “${item.nome}” pro comparativo? Se estiver com pressa, toca em “Agora não”: ele fica em laranja na aba Compras, esperando o preço da nota fiscal.`, [
       { rotulo: 'Agora não' },
-      { rotulo: 'Registrar preço', classe: 'principal', acao: () => abrirFormCompra(null, item.nome, item) },
+      { rotulo: 'Registrar preço', classe: 'principal', acao: () => abrirFormCompra(null, item.nome, item, listaAtual()?.id) },
     ]);
   }
 }
@@ -275,7 +276,7 @@ $('#form-item').addEventListener('submit', (e) => {
 });
 $('#btn-limpar').addEventListener('click', () => {
   if (!itens.some((i) => i.comprado)) return;
-  mostrarModal('Limpar comprados?', 'Os itens marcados saem da lista. O histórico de preços continua guardado.', [
+  mostrarModal('Limpar comprados?', 'Os itens marcados saem da lista — inclusive os que estão sem preço, que aí não dá mais pra completar. O histórico de preços continua guardado.', [
     { rotulo: 'Cancelar' },
     { rotulo: 'Limpar', classe: 'principal', acao: () => { itens = itens.filter((i) => !i.comprado); persistir(); renderLista(); } },
   ]);
@@ -437,8 +438,9 @@ function definirMercadoForm(valor) {
 $('#mc-mercado').addEventListener('change', (e) => {
   if (mercados.includes(e.target.value)) { ultimoMercado = e.target.value; persistir(); }
 });
-function abrirFormCompra(compra = null, produtoPreenchido = '', itemLista = null) {
+function abrirFormCompra(compra = null, produtoPreenchido = '', itemLista = null, listaId = null) {
   compraEditandoId = compra?.id || null;
+  vinculoItem = (!compra && itemLista) ? { listaId: listaId || listaAtual()?.id, itemId: itemLista.id } : null;
   const d = compra ? dadosCompra(compra) : null;
   $('#mc-titulo').textContent = compra ? 'Editar compra' : 'Registrar compra';
   $('#mc-produto').value = compra?.produto || produtoPreenchido;
@@ -485,7 +487,16 @@ $('#mc-salvar').addEventListener('click', () => {
   };
   if (mercados.includes(dados.mercado)) ultimoMercado = dados.mercado;
   if (compraEditandoId) Object.assign(compras.find((c) => c.id === compraEditandoId), dados);
-  else compras.push({ id: `compra-${Date.now()}`, ...dados });
+  else {
+    const novaCompra = { id: `compra-${Date.now()}`, ...dados };
+    compras.push(novaCompra);
+    if (vinculoItem) {
+      const lista = listas.find((l) => l.id === vinculoItem.listaId);
+      const item = lista?.itens.find((i) => i.id === vinculoItem.itemId);
+      if (item) { item.comprado = true; item.compraId = novaCompra.id; }
+      vinculoItem = null;
+    }
+  }
   $('#modal-compra').classList.add('oculto');
   persistir();
   mostrarVisao(visao === 'lista' ? 'compras' : visao);
@@ -494,11 +505,56 @@ $('#mc-excluir').addEventListener('click', () => {
   $('#modal-compra').classList.add('oculto');
   mostrarModal('Excluir registro?', 'Ele sai do histórico e do comparativo.', [
     { rotulo: 'Cancelar' },
-    { rotulo: 'Excluir', classe: 'principal', acao: () => { compras = compras.filter((c) => c.id !== compraEditandoId); persistir(); renderCompras(); } },
+    { rotulo: 'Excluir', classe: 'principal', acao: () => {
+      compras = compras.filter((c) => c.id !== compraEditandoId);
+      listas.forEach((l) => l.itens.forEach((i) => { if (i.compraId === compraEditandoId) delete i.compraId; }));
+      persistir(); renderCompras();
+    } },
   ]);
 });
+/* Itens ticados como comprados mas ainda sem preço: ficam em laranja na aba
+   Compras pra completar depois, com a nota fiscal na mão (Thiago, 25/12/2026). */
+function itensPendentesPreco() {
+  const pendentes = [];
+  listas.forEach((lista) => lista.itens.forEach((item) => {
+    if (item.comprado && !item.compraId) pendentes.push({ lista, item });
+  }));
+  return pendentes;
+}
+function renderPendentesPreco() {
+  const pendentes = itensPendentesPreco();
+  const caixa = $('#pendentes-preco');
+  caixa.innerHTML = '';
+  if (!pendentes.length) return;
+  const cab = document.createElement('div');
+  cab.className = 'mes-titulo';
+  const h = document.createElement('h3');
+  h.className = 'pendentes-titulo';
+  h.textContent = `⏳ Falta o preço (${pendentes.length})`;
+  cab.append(h);
+  const ul = document.createElement('ul');
+  ul.className = 'lista';
+  pendentes.forEach(({ lista, item }) => {
+    const li = document.createElement('li');
+    const botao = document.createElement('button');
+    botao.type = 'button'; botao.className = 'item compra pendente-preco';
+    const info = document.createElement('div'); info.className = 'info';
+    const nomeEl = document.createElement('strong'); nomeEl.textContent = item.nome;
+    const detalhe = document.createElement('small');
+    detalhe.textContent = [lista.nome, item.qtd && `qtd ${item.qtd}`, item.tamanho, item.obs].filter(Boolean).join(' · ');
+    info.append(nomeEl, detalhe);
+    const pilula = document.createElement('span');
+    pilula.className = 'pilula pilula-sem-preco'; pilula.textContent = 'sem preço';
+    botao.append(info, pilula);
+    botao.addEventListener('click', () => abrirFormCompra(null, item.nome, item, lista.id));
+    li.append(botao);
+    ul.append(li);
+  });
+  caixa.append(cab, ul);
+}
 function renderCompras() {
-  $('#compras-vazio').classList.toggle('oculto', compras.length > 0);
+  renderPendentesPreco();
+  $('#compras-vazio').classList.toggle('oculto', compras.length > 0 || itensPendentesPreco().length > 0);
   const caixa = $('#historico');
   caixa.innerHTML = '';
   const porMes = new Map();
@@ -611,6 +667,56 @@ function renderComparativo() {
   });
 }
 
+/* Importar preços por link (?compras=...): o Thiago manda a foto da nota
+   fiscal no chat, o Ultron lê e devolve um link com os preços preenchidos;
+   abrir o link importa pro histórico e baixa os pendentes de mesmo nome. */
+function verificarComprasRecebidas() {
+  const codigo = new URLSearchParams(location.search).get('compras');
+  if (!codigo) return;
+  history.replaceState(null, '', location.pathname);
+  let recebido;
+  try { recebido = decodificarLista(codigo); } catch { return; }
+  const listaRecebida = Array.isArray(recebido) ? recebido : recebido?.compras;
+  if (!Array.isArray(listaRecebida) || !listaRecebida.length) return;
+  const limpas = listaRecebida.slice(0, 300)
+    .filter((c) => c && typeof c.produto === 'string' && c.produto.trim() && Number(c.preco) > 0)
+    .map((c, idx) => ({
+      id: `compra-${Date.now()}-${idx}`,
+      produto: c.produto.trim().slice(0, 60),
+      marca: String(c.marca || '').trim().slice(0, 40),
+      qtd: Number(c.qtd) > 0 ? Number(c.qtd) : 1,
+      tamanho: Number(c.tamanho) > 0 ? Number(c.tamanho) : null,
+      tamanhoUnidade: ['kg', 'g', 'L', 'ml', 'un'].includes(c.tamanhoUnidade) ? c.tamanhoUnidade : 'kg',
+      preco: Number(c.preco),
+      mercado: String(c.mercado || '').trim().slice(0, 40),
+      data: /^\d{4}-\d{2}-\d{2}$/.test(c.data || '') ? c.data : hojeISO(),
+    }));
+  if (!limpas.length) return;
+  const total = limpas.reduce((soma, c) => soma + c.preco * c.qtd, 0);
+  mostrarModal('🧾 Preços da nota fiscal', `${limpas.length} preço(s) chegaram pelo link, total ${dinheiro(total)}. Importar pro histórico e pro comparativo?`, [
+    { rotulo: 'Ignorar' },
+    { rotulo: 'Importar preços', classe: 'principal', acao: () => {
+      let importados = 0;
+      limpas.forEach((nova) => {
+        const duplicada = compras.some((c) => normalizar(c.produto) === normalizar(nova.produto)
+          && normalizar(c.marca) === normalizar(nova.marca) && c.preco === nova.preco
+          && c.data === nova.data && normalizar(c.mercado) === normalizar(nova.mercado));
+        if (duplicada) return;
+        compras.push(nova);
+        importados += 1;
+        if (nova.mercado && mercados.includes(nova.mercado)) ultimoMercado = nova.mercado;
+        const pendente = itensPendentesPreco().find(({ item }) => normalizar(item.nome) === normalizar(nova.produto));
+        if (pendente) pendente.item.compraId = nova.id;
+      });
+      persistir();
+      mostrarVisao('compras');
+      mostrarModal('Pronto! 🧾', importados
+        ? `${importados} preço(s) importados. Os itens que estavam em laranja com o mesmo nome já saíram dos pendentes.`
+        : 'Esses preços já estavam no histórico, nada foi duplicado.', [{ rotulo: 'Beleza', classe: 'principal' }]);
+    } },
+  ]);
+}
+
 /* ---------- configurações ---------- */
 function aplicarConfig() {
   document.documentElement.dataset.tema = tema;
@@ -628,6 +734,7 @@ aplicarConfig();
 popularMercados(ultimoMercado);
 renderLista();
 verificarListaRecebida();
+verificarComprasRecebidas();
 if ('serviceWorker' in navigator) {
   const tinhaControlador = !!navigator.serviceWorker.controller;
   let recarregando = false;

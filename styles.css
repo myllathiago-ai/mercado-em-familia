@@ -103,3 +103,7 @@ footer{max-width:640px;margin:2rem auto 0;color:var(--muted);font-size:.9rem;tex
 .lista-card{cursor:pointer;text-align:left;flex:1;font:inherit;color:var(--texto);background:none;border:0;padding:0;min-width:0}
 .lista-card strong{display:block;font-size:1.05rem;overflow-wrap:anywhere}
 .lista-card small{color:var(--muted);font-weight:600}
+.pendente-preco{background:rgba(245,158,11,.16);border-color:rgba(245,158,11,.65)}
+.pilula-sem-preco{background:linear-gradient(120deg,#f59e0b,#fbbf24);color:#451a03}
+.mes-titulo .pendentes-titulo{color:#fbbf24}
+html[data-tema="claro"] .mes-titulo .pendentes-titulo{color:#b45309}
