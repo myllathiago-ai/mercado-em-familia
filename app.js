@@ -3,7 +3,11 @@ const $ = (s) => document.querySelector(s);
 const ler = (chave, padrao) => { try { return JSON.parse(localStorage.getItem(chave)) ?? padrao; } catch { return padrao; } };
 const salvar = (chave, valor) => localStorage.setItem(chave, JSON.stringify(valor));
 
-let itens = ler('compras:lista', []);
+let itensAntigos = ler('compras:lista', []);
+let listas = ler('compras:listas', null);
+let itens = []; // itens da lista aberta (referência pro array dentro de listas)
+let listaAbertaId = null;
+let listaEditandoId = null;
 let compras = ler('compras:historico', []);
 let nome = ler('compras:nome', '');
 /* Mercados que a família usa (lista inicial do Thiago, 25/12/2026).
@@ -54,8 +58,37 @@ function precoNormalizado(preco, d) {
   return `${dinheiro(preco / (d.tamanho * f[0]))}/${f[1]}`;
 }
 
+/* Listas separadas por mês (pedido do Thiago, 25/12/2026): a tela inicial
+   mostra as listas (Dezembro 2026, Janeiro 2027...), tocar abre uma.
+   A lista única antiga migra pra lista do mês atual, sem perder nada. */
+function nomeMesAno(data) {
+  const texto = data.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  return texto.charAt(0).toUpperCase() + texto.slice(1).replace(' de ', ' ');
+}
+function listaAtual() { return listas.find((l) => l.id === listaAbertaId) || null; }
+if (!Array.isArray(listas)) {
+  listas = [{
+    id: `lista-${Date.now()}`, nome: nomeMesAno(new Date()), criadaEm: Date.now(),
+    itens: Array.isArray(itensAntigos) ? itensAntigos : [],
+  }];
+}
+listas = listas.filter((l) => l && typeof l.nome === 'string')
+  .map((l) => ({ id: l.id || `lista-${Math.random().toString(36).slice(2, 9)}`, nome: l.nome, criadaEm: l.criadaEm || 0, itens: Array.isArray(l.itens) ? l.itens : [] }));
+function sugestaoNomeLista() {
+  const data = new Date();
+  for (let i = 0; i < 24; i += 1) {
+    const nome = nomeMesAno(data);
+    if (!listas.some((l) => normalizar(l.nome) === normalizar(nome))) return nome;
+    data.setMonth(data.getMonth() + 1);
+  }
+  return nomeMesAno(new Date());
+}
+
 function persistir() {
-  salvar('compras:lista', itens);
+  const atual = listaAtual();
+  if (atual) atual.itens = itens;
+  salvar('compras:listas', listas);
+  salvar('compras:lista', atual ? itens : (listas[0]?.itens || []));
   salvar('compras:historico', compras);
   salvar('compras:nome', nome);
   salvar('compras:ultimo-mercado', ultimoMercado);
@@ -94,8 +127,103 @@ function mostrarVisao(nova) {
 document.querySelectorAll('[data-visao]').forEach((b) => b.addEventListener('click', () => mostrarVisao(b.dataset.visao)));
 $('#btn-config').addEventListener('click', () => mostrarVisao('config'));
 
-/* ---------- lista ---------- */
+/* ---------- listas por mês ---------- */
+function abrirLista(id) {
+  const lista = listas.find((l) => l.id === id);
+  if (!lista) return;
+  listaAbertaId = id;
+  itens = lista.itens;
+  renderLista();
+  window.scrollTo({ top: 0 });
+}
+function fecharLista() {
+  listaAbertaId = null;
+  itens = [];
+  renderLista();
+  window.scrollTo({ top: 0 });
+}
+$('#btn-voltar-listas').addEventListener('click', fecharLista);
+function renderIndiceListas() {
+  const ordenadas = [...listas].sort((a, b) => b.criadaEm - a.criadaEm);
+  const maisRecente = ordenadas[0];
+  const pendentesRecente = maisRecente ? maisRecente.itens.filter((i) => !i.comprado).length : 0;
+  $('#qtd-lista').textContent = pendentesRecente ? `(${pendentesRecente})` : '';
+  $('#listas-vazio').classList.toggle('oculto', listas.length > 0);
+  const ul = $('#lista-de-listas');
+  ul.innerHTML = '';
+  ordenadas.forEach((lista) => {
+    const pendentes = lista.itens.filter((i) => !i.comprado).length;
+    const comprados = lista.itens.length - pendentes;
+    const li = document.createElement('li');
+    li.className = 'item';
+    const abrir = document.createElement('button');
+    abrir.type = 'button'; abrir.className = 'lista-card';
+    const nomeEl = document.createElement('strong'); nomeEl.textContent = lista.nome;
+    const detalhe = document.createElement('small');
+    detalhe.textContent = lista.itens.length
+      ? `${pendentes} pra comprar · ${comprados} comprado(s)`
+      : 'lista vazia';
+    abrir.append(nomeEl, detalhe);
+    abrir.addEventListener('click', () => abrirLista(lista.id));
+    const editar = document.createElement('button');
+    editar.type = 'button'; editar.className = 'remover'; editar.textContent = '✏️';
+    editar.setAttribute('aria-label', `Renomear ${lista.nome}`);
+    editar.addEventListener('click', () => abrirFormLista(lista));
+    const excluir = document.createElement('button');
+    excluir.type = 'button'; excluir.className = 'remover'; excluir.textContent = '🗑️';
+    excluir.setAttribute('aria-label', `Excluir ${lista.nome}`);
+    excluir.addEventListener('click', () => {
+      mostrarModal(`Excluir “${lista.nome}”?`, 'A lista e os itens dela saem do aparelho. O histórico de preços do comparativo continua guardado.', [
+        { rotulo: 'Cancelar' },
+        { rotulo: 'Excluir', classe: 'principal', acao: () => {
+          listas = listas.filter((l) => l.id !== lista.id);
+          if (listaAbertaId === lista.id) { listaAbertaId = null; itens = []; }
+          persistir(); renderLista();
+        } },
+      ]);
+    });
+    li.append(abrir, editar, excluir);
+    ul.append(li);
+  });
+}
+function abrirFormLista(lista = null) {
+  listaEditandoId = lista?.id || null;
+  $('#ml-titulo').textContent = lista ? 'Renomear lista' : 'Nova lista';
+  $('#ml-nome').value = lista ? lista.nome : sugestaoNomeLista();
+  $('#ml-erro').textContent = '';
+  $('#modal-lista').classList.remove('oculto');
+  $('#ml-nome').focus();
+  $('#ml-nome').select?.();
+}
+$('#btn-nova-lista').addEventListener('click', () => abrirFormLista());
+$('#ml-cancelar').addEventListener('click', () => $('#modal-lista').classList.add('oculto'));
+$('#modal-lista').addEventListener('click', (e) => { if (e.target.id === 'modal-lista') e.target.classList.add('oculto'); });
+$('#ml-nome').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#ml-salvar').click(); } });
+$('#ml-salvar').addEventListener('click', () => {
+  const nomeLista = $('#ml-nome').value.trim();
+  if (!nomeLista) { $('#ml-erro').textContent = 'Escreva o nome da lista (ex.: Janeiro 2027).'; return; }
+  if (listas.some((l) => l.id !== listaEditandoId && normalizar(l.nome) === normalizar(nomeLista))) {
+    $('#ml-erro').textContent = 'Já existe uma lista com esse nome.'; return;
+  }
+  $('#modal-lista').classList.add('oculto');
+  if (listaEditandoId) {
+    const lista = listas.find((l) => l.id === listaEditandoId);
+    if (lista) lista.nome = nomeLista;
+    persistir(); renderLista();
+  } else {
+    const nova = { id: `lista-${Date.now()}`, nome: nomeLista, criadaEm: Date.now(), itens: [] };
+    listas.push(nova);
+    persistir();
+    abrirLista(nova.id);
+    $('#item-nome').focus();
+  }
+});
 function renderLista() {
+  const atual = listaAtual();
+  $('#listas-indice').classList.toggle('oculto', !!atual);
+  $('#lista-aberta').classList.toggle('oculto', !atual);
+  if (!atual) { renderIndiceListas(); return; }
+  $('#lista-aberta-nome').textContent = atual.nome;
   const pendentes = itens.filter((i) => !i.comprado).length;
   $('#qtd-lista').textContent = pendentes ? `(${pendentes})` : '';
   $('#lista-status').textContent = itens.length
@@ -139,7 +267,7 @@ function alternarComprado(item) {
 $('#form-item').addEventListener('submit', (e) => {
   e.preventDefault();
   const nomeItem = $('#item-nome').value.trim();
-  if (!nomeItem) return;
+  if (!nomeItem || !listaAtual()) return;
   itens.push({ id: `item-${Date.now()}`, nome: nomeItem, qtd: $('#item-qtd').value.trim(), tamanho: $('#item-tamanho').value.trim(), obs: $('#item-obs').value.trim(), comprado: false });
   e.target.reset();
   persistir(); renderLista();
@@ -155,7 +283,10 @@ $('#btn-limpar').addEventListener('click', () => {
 
 /* compartilhar / copiar */
 function codificarLista() {
-  const dados = itens.filter((i) => !i.comprado).map((i) => ({ n: i.nome, q: i.qtd, t: i.tamanho || '', o: i.obs }));
+  const dados = {
+    nome: listaAtual()?.nome || '',
+    itens: itens.filter((i) => !i.comprado).map((i) => ({ n: i.nome, q: i.qtd, t: i.tamanho || '', o: i.obs })),
+  };
   const json = JSON.stringify(dados);
   return btoa(String.fromCharCode(...new TextEncoder().encode(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
@@ -167,14 +298,14 @@ function decodificarLista(codigo) {
 $('#btn-compartilhar').addEventListener('click', async () => {
   if (!itens.some((i) => !i.comprado)) { mostrarModal('Lista vazia', 'Adicione itens antes de compartilhar.', [{ rotulo: 'Entendi', classe: 'principal' }]); return; }
   const link = `${location.origin}${location.pathname}?lista=${codificarLista()}`;
-  if (navigator.share) { try { await navigator.share({ title: 'Mercado em Família', url: link }); return; } catch { /* caiu pro copiar */ } }
+  if (navigator.share) { try { await navigator.share({ title: `Mercado em Família — ${listaAtual()?.nome || 'lista'}`, url: link }); return; } catch { /* caiu pro copiar */ } }
   try { await navigator.clipboard.writeText(link); mostrarModal('Link copiado! 🔗', 'Manda pra família: quem abrir pode salvar os itens na lista dele.', [{ rotulo: 'Beleza', classe: 'principal' }]); }
   catch { mostrarModal('Copie o link', link, [{ rotulo: 'Fechar', classe: 'principal' }]); }
 });
 $('#btn-copiar').addEventListener('click', async () => {
   const pendentes = itens.filter((i) => !i.comprado);
   if (!pendentes.length) { mostrarModal('Lista vazia', 'Nada pendente pra copiar.', [{ rotulo: 'Entendi', classe: 'principal' }]); return; }
-  const texto = `🛒 Lista de compras\n${pendentes.map((i) => `• ${i.nome}${[i.qtd && `qtd ${i.qtd}`, i.tamanho].filter(Boolean).length ? ` (${[i.qtd && `qtd ${i.qtd}`, i.tamanho].filter(Boolean).join(' · ')})` : ''}${i.obs ? ` — ${i.obs}` : ''}`).join('\n')}`;
+  const texto = `🛒 ${listaAtual()?.nome || 'Lista de compras'}\n${pendentes.map((i) => `• ${i.nome}${[i.qtd && `qtd ${i.qtd}`, i.tamanho].filter(Boolean).length ? ` (${[i.qtd && `qtd ${i.qtd}`, i.tamanho].filter(Boolean).join(' · ')})` : ''}${i.obs ? ` — ${i.obs}` : ''}`).join('\n')}`;
   try { await navigator.clipboard.writeText(texto); mostrarModal('Copiado! 📋', 'Cola no WhatsApp da família.', [{ rotulo: 'Beleza', classe: 'principal' }]); }
   catch { mostrarModal('Copie a lista', texto, [{ rotulo: 'Fechar', classe: 'principal' }]); }
 });
@@ -182,18 +313,39 @@ function verificarListaRecebida() {
   const codigo = new URLSearchParams(location.search).get('lista');
   if (!codigo) return;
   history.replaceState(null, '', location.pathname);
-  let recebidos;
-  try { recebidos = decodificarLista(codigo); } catch { return; }
+  let recebido;
+  try { recebido = decodificarLista(codigo); } catch { return; }
+  const recebidos = Array.isArray(recebido) ? recebido : recebido?.itens;
   if (!Array.isArray(recebidos) || !recebidos.length) return;
+  const nomeRecebido = (!Array.isArray(recebido) && typeof recebido.nome === 'string' && recebido.nome.trim())
+    ? recebido.nome.trim().slice(0, 40) : nomeMesAno(new Date());
   const limpos = recebidos.slice(0, 200)
     .filter((i) => i && typeof i.n === 'string' && i.n.trim())
     .map((i) => ({ id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, nome: i.n.trim().slice(0, 60), qtd: String(i.q || '').slice(0, 20), tamanho: String(i.t || '').slice(0, 20), obs: String(i.o || '').slice(0, 60), comprado: false }));
   if (!limpos.length) return;
-  mostrarModal('🎁 Lista recebida', `${limpos.length} item(ns) chegaram pelo link. Quer juntar com a sua lista ou substituir?`, [
-    { rotulo: 'Ignorar' },
-    { rotulo: 'Substituir a minha', acao: () => { itens = limpos; persistir(); renderLista(); } },
-    { rotulo: 'Juntar com a minha', classe: 'principal', acao: () => { itens = [...itens, ...limpos]; persistir(); renderLista(); } },
-  ]);
+  const existente = listas.find((l) => normalizar(l.nome) === normalizar(nomeRecebido));
+  const criarNova = (nome) => {
+    const nova = { id: `lista-${Date.now()}`, nome, criadaEm: Date.now(), itens: limpos };
+    listas.push(nova); persistir(); abrirLista(nova.id);
+  };
+  if (existente) {
+    let nomeCopia = `${nomeRecebido} (2)`;
+    let n = 3;
+    while (listas.some((l) => normalizar(l.nome) === normalizar(nomeCopia))) { nomeCopia = `${nomeRecebido} (${n})`; n += 1; }
+    mostrarModal('🎁 Lista recebida', `${limpos.length} item(ns) da lista “${nomeRecebido}” chegaram pelo link. Você já tem uma lista com esse nome.`, [
+      { rotulo: 'Ignorar' },
+      { rotulo: `Criar “${nomeCopia}”`, acao: () => criarNova(nomeCopia) },
+      { rotulo: `Juntar em “${existente.nome}”`, classe: 'principal', acao: () => {
+        existente.itens = [...existente.itens, ...limpos];
+        persistir(); abrirLista(existente.id);
+      } },
+    ]);
+  } else {
+    mostrarModal('🎁 Lista recebida', `${limpos.length} item(ns) da lista “${nomeRecebido}” chegaram pelo link. Quer salvar como uma lista nova?`, [
+      { rotulo: 'Ignorar' },
+      { rotulo: `Criar “${nomeRecebido}”`, classe: 'principal', acao: () => criarNova(nomeRecebido) },
+    ]);
+  }
 }
 
 /* ---------- compras / histórico ---------- */

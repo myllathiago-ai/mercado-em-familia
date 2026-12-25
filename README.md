@@ -5,9 +5,14 @@ português, visual verde/limão, funciona offline depois da primeira abertura.
 Dados em `localStorage` (neste aparelho), sem dados de exemplo.
 
 ## O que tem na v1
-- **Lista**: adicionar item (nome, quantidade, tamanho ex. 5 kg, observação), marcar comprado
-  (risca), remover, limpar comprados. Compartilhar por link (`?lista=` base64url;
-  quem abre escolhe juntar ou substituir) e copiar como texto pra WhatsApp.
+- **Listas**: listas separadas por mês (Dezembro 2026, Janeiro 2027...); a tela
+  inicial mostra as listas com contagem, tocar abre uma (← volta), ＋ Nova lista
+  sugere o próximo mês, ✏️ renomeia, 🗑️ exclui. A lista única antiga migra pra
+  lista do mês atual. Dentro da lista: adicionar item (nome, quantidade,
+  tamanho ex. 5 kg, observação), marcar comprado (risca), remover, limpar
+  comprados. Compartilhar por link (`?lista=` base64url com nome+itens; quem
+  abre cria a lista ou junta numa existente de mesmo nome) e copiar como texto
+  pra WhatsApp com o nome da lista.
 - Ao marcar comprado, oferece registrar o preço (opcional, produto pré-preenchido).
 - **Compras**: registrar produto, marca, quantidade comprada, tamanho de cada
   embalagem (valor + kg/g/L/ml/un; ex.: 2 sacos de arroz de 5 kg = quantidade 2,
@@ -24,7 +29,7 @@ Dados em `localStorage` (neste aparelho), sem dados de exemplo.
   com seta ↑↓ e cor, ordenado por maior alta; tocar mostra histórico mês → preço.
 - **Configurações**: nome da pessoa (subtítulo "lista de <nome>") e tema escuro/claro.
 - Instalável (manifest + ícones), service worker com cache
-  `mercado-em-familia-v4-2026-12-25`, assets `?v=4`, atualização automática
+  `mercado-em-familia-v5-2026-12-25`, assets `?v=5`, atualização automática
   via `controllerchange` (mesmo padrão do Meu Repertório).
 
 ## Como testar

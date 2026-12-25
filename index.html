@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 <header class="topo">
@@ -21,7 +21,7 @@
 </header>
 
 <nav class="abas" aria-label="Seções">
-  <button type="button" data-visao="lista" class="ativo">🛒 Lista <span id="qtd-lista"></span></button>
+  <button type="button" data-visao="lista" class="ativo">🛒 Listas <span id="qtd-lista"></span></button>
   <button type="button" data-visao="compras">🧾 Compras</button>
   <button type="button" data-visao="comparativo">📈 Comparativo</button>
   <button type="button" data-visao="config">Configurações</button>
@@ -30,6 +30,17 @@
 <main>
   <!-- LISTA -->
   <section id="visao-lista">
+    <div id="listas-indice">
+      <button id="btn-nova-lista" class="btn principal largo" type="button">＋ Nova lista</button>
+      <p class="dica">Uma lista pra cada mês — Dezembro, Janeiro… Toque numa lista pra abrir. É esse histórico mês a mês que alimenta o comparativo.</p>
+      <ul id="lista-de-listas" class="lista"></ul>
+      <p id="listas-vazio" class="vazio oculto">Nenhuma lista ainda. Crie a primeira aí em cima.</p>
+    </div>
+    <div id="lista-aberta" class="oculto">
+    <div class="voltar-linha">
+      <button id="btn-voltar-listas" class="btn" type="button">← Listas</button>
+      <h2 id="lista-aberta-nome"></h2>
+    </div>
     <form id="form-item" class="cartao-form">
       <input id="item-nome" type="text" maxlength="60" placeholder="O que precisa comprar?" autocomplete="off" required>
       <div class="linha">
@@ -47,6 +58,7 @@
     <p id="lista-status" class="status" role="status"></p>
     <ul id="lista-itens" class="lista"></ul>
     <p id="lista-vazia" class="vazio oculto">Lista vazia. Adicione o primeiro item aí em cima — durante o mês a família vai completando.</p>
+    </div>
   </section>
 
   <!-- COMPRAS -->
@@ -142,6 +154,20 @@
   </div>
 </div>
 
+<!-- MODAL NOVA/EDITAR LISTA -->
+<div id="modal-lista" class="modal oculto" role="dialog" aria-modal="true" aria-label="Lista de compras">
+  <div class="modal-caixa">
+    <h2 id="ml-titulo">Nova lista</h2>
+    <label class="campo"><span>Nome da lista</span>
+      <input id="ml-nome" type="text" maxlength="40" placeholder="Ex.: Janeiro 2027" autocomplete="off"></label>
+    <p id="ml-erro" class="erro"></p>
+    <div class="modal-acoes">
+      <button id="ml-cancelar" class="btn" type="button">Cancelar</button>
+      <button id="ml-salvar" class="btn principal" type="button">Salvar lista</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL GENÉRICO -->
 <div id="modal" class="modal oculto" role="dialog" aria-modal="true">
   <div class="modal-caixa">
@@ -151,6 +177,6 @@
   </div>
 </div>
 
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
