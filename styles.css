@@ -109,3 +109,9 @@ footer{max-width:640px;margin:2rem auto 0;color:var(--muted);font-size:.9rem;tex
 html[data-tema="claro"] .mes-titulo .pendentes-titulo{color:#b45309}
 .linha-voz{display:grid;grid-template-columns:1fr auto;gap:.55rem}
 #btn-voz.ouvindo{background:linear-gradient(120deg,#dc2626,#f87171);color:#fff;border-color:transparent}
+.nota-item{border:1px solid var(--borda);border-radius:16px;padding:.65rem;margin:.55rem 0;display:flex;flex-direction:column;gap:.45rem;background:var(--cartao)}
+.nota-item .linha{grid-template-columns:1fr 1fr}
+.nota-item .linha3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.45rem}
+.nota-item input,.nota-item select{padding:.55rem .65rem;min-height:42px}
+.nota-topo{display:grid;grid-template-columns:auto 1fr;gap:.55rem;align-items:center}
+.nota-topo input[type="checkbox"]{width:24px;height:24px;min-height:24px;accent-color:var(--verde)}

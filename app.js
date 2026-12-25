@@ -828,6 +828,220 @@ function verificarComprasRecebidas() {
   ]);
 }
 
+/* ---------- nota fiscal: foto -> preenchimento automático ----------
+   OCR no próprio aparelho (Tesseract.js, português, baixado na primeira
+   leitura — precisa de internet nessa hora). Lê nome, marca, quantidade,
+   tamanho/unidade e preço de cada linha da nota; o Thiago confere numa
+   tela de revisão editável antes de importar. Se a leitura falhar, o
+   caminho continua sendo mandar a foto no chat pro Ultron ler. */
+const MARCAS_CONHECIDAS = ['Camil', 'Tio João', 'Prato Fino', 'Kicaldo', 'Yoki', 'Nestlé', 'Nescau', 'Sadia', 'Perdigão', 'Seara', 'Aurora', 'Friboi', 'Swift', 'Itambé', 'Piracanjuba', 'Italac', 'Qualitá', 'Taeq', 'Carrefour', 'Assaí', 'Ypê', 'Omo', 'Ariel', 'Brilhante', 'Veja', 'Bombril', 'Pinho Sol', 'Coca-Cola', 'Pepsi', 'Guaraná Antarctica', 'Skol', 'Brahma', 'Heineken', 'Bauducco', 'Panco', 'Pullman', 'Wickbold', 'Dona Benta', 'Sol', 'Renata', 'Adria', 'Barilla', 'Heinz', 'Hellmanns', 'Arisco', 'Kitano', 'Mãe Terra', 'Jasmine', 'Vigor', 'Danone', 'Batavo', 'Elegê', 'Parmalat', 'Tirol', 'Frimesa', 'Coamo', 'Liza', 'Soya', 'Bunge', 'Qualy', 'Delícia', 'Doriana', 'Becel', 'Natura', 'Dove', 'Nivea', 'Colgate', 'Oral-B', 'Gillette', 'Pampers', 'Huggies', 'Johnson', 'Monange', 'Seda', 'Pantene', 'Clear', 'Rexona', 'Axe', 'Old Spice', 'Comfort', 'Downy', 'Vanish', 'Sanol', 'Facilita', 'Qboa', 'Candura', 'Marilan', 'Mabel', 'Richester', 'Visconti', 'Garoto', 'Lacta', 'Nestle', 'Arcor', 'Fini', 'Trident', 'Halls', 'Melitta', 'Pilão', '3 Corações', 'Café Brasileiro', 'União', 'Da Barra', 'Guarani', 'Native', 'Cisne', 'Lebre', 'Ajinomoto', 'Sazón', 'Maggi', 'Knorr', 'Tempero', 'Fugini', 'Predilecta', 'Quero', 'Elefante', 'Bonduelle', 'Hemmer', 'Castelo', 'Gallo', 'Andorinha', 'Carbonell', 'Borges', 'La Violetera', 'Ducoco', 'Sococo', 'Menina', 'Sinhá', 'Zaeli', 'Pinduca', 'Yoki', 'Hikari', 'Urbano', 'Namorado', 'Cristal', 'Tio Jorge', 'Broto Legal', 'Saboroso', 'Fantástico', 'Pilecco', 'Moinho', 'Dona Maria', 'Vilma', 'Amafil', 'Caldo Bom', 'Vale do Sol'];
+function tituloProduto(texto) {
+  return texto.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).trim();
+}
+function limparNomeNota(bruto) {
+  let nome = ` ${bruto} `;
+  nome = nome.replace(/\b\d{8,14}\b/g, ' '); // código de barras
+  nome = nome.replace(/^\s*\d{1,3}\s+/, ' '); // número do item
+  let tamanho = null; let tamanhoUnidade = 'kg';
+  const tam = nome.match(/(\d+(?:[.,]\d+)?)\s*(KG|G|ML|L)\b/i);
+  if (tam) {
+    tamanho = Number(tam[1].replace(',', '.'));
+    tamanhoUnidade = tam[2].toUpperCase() === 'L' ? 'L' : tam[2].toLowerCase();
+    nome = nome.replace(tam[0], ' ');
+  }
+  nome = nome.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  let marca = '';
+  const marcaAchada = MARCAS_CONHECIDAS.find((m) => normalizar(nome).includes(normalizar(m)));
+  if (marcaAchada) {
+    marca = marcaAchada;
+    const palavrasMarca = normalizar(marcaAchada).split(' ');
+    nome = nome.split(' ').filter((palavra) => !palavrasMarca.includes(normalizar(palavra))).join(' ').trim();
+  }
+  return { produto: tituloProduto(nome), marca, tamanho, tamanhoUnidade };
+}
+function analisarTextoNota(texto) {
+  const linhas = String(texto || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const itensNota = [];
+  const ignorar = /(total|subtotal|troco|cartao|cartão|credito|crédito|debito|débito|pix|dinheiro|tributos|valor pago|forma de pagamento|desconto|acrescimo|acréscimo|cnpj|cpf|consumidor|documento|chave de acesso|protocolo|autorizacao|autorização|serie|série|emissao|emissão|consulta|qr code|tributos totais|\blei\b|obrigado|volte sempre)/i;
+  let anterior = '';
+  linhas.forEach((linha) => {
+    const padrao = linha.match(/(\d+(?:[.,]\d+)?)\s*(UN|KG|G|L|ML|PC|PCT|CX|FD)?\s*[xX]\s*(?:R\$\s*)?(\d+[.,]\d{2})/);
+    if (padrao && !ignorar.test(linha)) {
+      const qtdBruta = Number(padrao[1].replace(',', '.'));
+      const unidadeVenda = (padrao[2] || 'UN').toUpperCase();
+      const precoUnitario = Number(padrao[3].replace(',', '.'));
+      let bruto = linha.slice(0, padrao.index).trim();
+      if (bruto.replace(/[^A-Za-zÀ-ÿ]/g, '').length < 3) bruto = anterior;
+      const { produto, marca, tamanho, tamanhoUnidade } = limparNomeNota(bruto);
+      if (produto.length >= 3 && precoUnitario > 0) {
+        if (unidadeVenda === 'KG' || unidadeVenda === 'G') {
+          // vendido por peso: quantidade vira o tamanho, preço é o total pago
+          const pesoKg = unidadeVenda === 'KG' ? qtdBruta : qtdBruta / 1000;
+          itensNota.push({
+            produto, marca, qtd: 1,
+            tamanho: pesoKg >= 1 ? Math.round(pesoKg * 1000) / 1000 : Math.round(pesoKg * 1000),
+            tamanhoUnidade: pesoKg >= 1 ? 'kg' : 'g',
+            preco: Math.round(qtdBruta * precoUnitario * 100) / 100,
+          });
+        } else {
+          itensNota.push({ produto, marca, qtd: qtdBruta || 1, tamanho, tamanhoUnidade, preco: precoUnitario });
+        }
+      }
+    }
+    if (!padrao && !ignorar.test(linha) && linha.replace(/[^A-Za-zÀ-ÿ]/g, '').length >= 3) anterior = linha;
+  });
+  // mercado e data, se der pra ler
+  const textoNorm = normalizar(texto);
+  const mercado = mercados.find((m) => textoNorm.includes(normalizar(m))) || ultimoMercado || '';
+  const dataAchada = String(texto || '').match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  const data = dataAchada ? `${dataAchada[3]}-${dataAchada[2]}-${dataAchada[1]}` : hojeISO();
+  return { itens: itensNota, mercado, data };
+}
+let notaItensLidos = [];
+function carregarOCR() {
+  if (window.Tesseract) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.append(script);
+  });
+}
+function renderRevisaoNota() {
+  const caixa = $('#nota-itens');
+  caixa.innerHTML = '';
+  notaItensLidos.forEach((item, idx) => {
+    const bloco = document.createElement('div');
+    bloco.className = 'nota-item';
+    const topo = document.createElement('div');
+    topo.className = 'nota-topo';
+    const incluir = document.createElement('input');
+    incluir.type = 'checkbox'; incluir.checked = true; incluir.dataset.campo = 'incluir';
+    incluir.setAttribute('aria-label', `Importar ${item.produto}`);
+    const nome = document.createElement('input');
+    nome.type = 'text'; nome.value = item.produto; nome.dataset.campo = 'produto'; nome.maxLength = 60;
+    nome.setAttribute('aria-label', 'Nome do produto');
+    topo.append(incluir, nome);
+    const linha1 = document.createElement('div');
+    linha1.className = 'linha';
+    const marca = document.createElement('input');
+    marca.type = 'text'; marca.value = item.marca; marca.placeholder = 'Marca'; marca.dataset.campo = 'marca'; marca.maxLength = 40;
+    const preco = document.createElement('input');
+    preco.type = 'number'; preco.step = 'any'; preco.min = '0'; preco.inputMode = 'decimal';
+    preco.value = item.preco; preco.dataset.campo = 'preco'; preco.setAttribute('aria-label', 'Preço de cada um');
+    linha1.append(marca, preco);
+    const linha2 = document.createElement('div');
+    linha2.className = 'linha3';
+    const qtd = document.createElement('input');
+    qtd.type = 'number'; qtd.step = 'any'; qtd.min = '0'; qtd.inputMode = 'decimal';
+    qtd.value = item.qtd; qtd.dataset.campo = 'qtd'; qtd.setAttribute('aria-label', 'Quantidade comprada');
+    const tamanho = document.createElement('input');
+    tamanho.type = 'number'; tamanho.step = 'any'; tamanho.min = '0'; tamanho.inputMode = 'decimal';
+    tamanho.value = item.tamanho ?? ''; tamanho.placeholder = 'Tamanho'; tamanho.dataset.campo = 'tamanho';
+    tamanho.setAttribute('aria-label', 'Tamanho de cada um');
+    const unidade = document.createElement('select');
+    unidade.dataset.campo = 'tamanhoUnidade';
+    ['kg', 'g', 'L', 'ml', 'un'].forEach((u) => {
+      const opcao = document.createElement('option');
+      opcao.value = u; opcao.textContent = u;
+      unidade.append(opcao);
+    });
+    unidade.value = item.tamanhoUnidade || 'kg';
+    linha2.append(qtd, tamanho, unidade);
+    bloco.append(topo, linha1, linha2);
+    bloco.dataset.idx = String(idx);
+    caixa.append(bloco);
+  });
+}
+$('#btn-nota-fiscal').addEventListener('click', () => $('#nota-foto').click());
+$('#nota-cancelar').addEventListener('click', () => $('#modal-nota').classList.add('oculto'));
+$('#modal-nota').addEventListener('click', (e) => { if (e.target.id === 'modal-nota') e.target.classList.add('oculto'); });
+$('#nota-foto').addEventListener('change', async (e) => {
+  const arquivo = e.target.files?.[0];
+  e.target.value = '';
+  if (!arquivo) return;
+  $('#modal-nota').classList.remove('oculto');
+  $('#nota-campos').classList.add('oculto');
+  $('#nota-importar').classList.add('oculto');
+  $('#nota-erro').textContent = '';
+  const previa = $('#nota-previa');
+  previa.src = URL.createObjectURL(arquivo);
+  previa.classList.remove('oculto');
+  const status = $('#nota-status');
+  status.textContent = '📷 Lendo a nota fiscal… na primeira vez demora um pouco (baixa o leitor).';
+  try {
+    await carregarOCR();
+    const resultado = await window.Tesseract.recognize(arquivo, 'por', {
+      logger: (m) => {
+        if (m.status === 'recognizing text') status.textContent = `📷 Lendo a nota fiscal… ${Math.round(m.progress * 100)}%`;
+      },
+    });
+    const leitura = analisarTextoNota(resultado.data.text);
+    notaItensLidos = leitura.itens;
+    if (!notaItensLidos.length) {
+      status.textContent = '';
+      $('#nota-erro').textContent = 'Não consegui identificar os itens nessa foto. Tenta uma foto mais perto, reta e com boa luz — ou manda a foto no chat que o Ultron lê e te devolve o link preenchido.';
+      return;
+    }
+    status.textContent = `✅ Li ${notaItensLidos.length} item(ns) da nota. Confira antes de importar:`;
+    const selectMercado = $('#nota-mercado');
+    selectMercado.innerHTML = '';
+    const vazio = document.createElement('option');
+    vazio.value = ''; vazio.textContent = 'Selecionar mercado';
+    selectMercado.append(vazio);
+    mercados.forEach((m) => {
+      const opcao = document.createElement('option');
+      opcao.value = m; opcao.textContent = m;
+      selectMercado.append(opcao);
+    });
+    selectMercado.value = leitura.mercado;
+    $('#nota-data').value = leitura.data;
+    renderRevisaoNota();
+    $('#nota-campos').classList.remove('oculto');
+    $('#nota-importar').classList.remove('oculto');
+  } catch {
+    status.textContent = '';
+    $('#nota-erro').textContent = 'A leitura falhou (precisa de internet na primeira vez). Tenta de novo com internet — ou manda a foto no chat que o Ultron lê pra você.';
+  }
+});
+$('#nota-importar').addEventListener('click', () => {
+  const mercado = $('#nota-mercado').value;
+  const data = $('#nota-data').value || hojeISO();
+  let importados = 0; let duplicados = 0;
+  document.querySelectorAll('#nota-itens .nota-item').forEach((bloco) => {
+    const campo = (nome) => bloco.querySelector(`[data-campo="${nome}"]`);
+    if (!campo('incluir').checked) return;
+    const produto = campo('produto').value.trim();
+    const preco = Number(String(campo('preco').value).replace(',', '.'));
+    if (!produto || !(preco > 0)) return;
+    const nova = {
+      id: `compra-${Date.now()}-${importados}-${Math.random().toString(36).slice(2, 6)}`,
+      produto,
+      marca: campo('marca').value.trim(),
+      qtd: Number(String(campo('qtd').value).replace(',', '.')) || 1,
+      tamanho: Number(String(campo('tamanho').value).replace(',', '.')) || null,
+      tamanhoUnidade: campo('tamanhoUnidade').value,
+      preco, mercado, data,
+    };
+    const duplicada = compras.some((c) => normalizar(c.produto) === normalizar(nova.produto)
+      && normalizar(c.marca) === normalizar(nova.marca) && c.preco === nova.preco
+      && c.data === nova.data && normalizar(c.mercado) === normalizar(nova.mercado));
+    if (duplicada) { duplicados += 1; return; }
+    compras.push(nova);
+    importados += 1;
+    const pendente = itensPendentesPreco().find(({ item }) => normalizar(item.nome) === normalizar(nova.produto));
+    if (pendente) pendente.item.compraId = nova.id;
+  });
+  if (mercado && mercados.includes(mercado)) ultimoMercado = mercado;
+  persistir();
+  $('#modal-nota').classList.add('oculto');
+  mostrarVisao('compras');
+  mostrarModal('Nota importada! 🧾', importados
+    ? `${importados} item(ns) entraram no histórico e no comparativo${duplicados ? ` (${duplicados} já estavam lá, não dupliquei)` : ''}. Os pendentes laranja de mesmo nome já baixaram.`
+    : 'Nenhum item novo importado — ou já estavam no histórico, ou faltou nome/preço na revisão.', [{ rotulo: 'Beleza', classe: 'principal' }]);
+});
+
 /* ---------- configurações ---------- */
 function aplicarConfig() {
   document.documentElement.dataset.tema = tema;

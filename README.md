@@ -29,7 +29,12 @@ Dados em `localStorage` (neste aparelho), sem dados de exemplo.
   ao salvar, o item sai dos pendentes. Importação de preços por link
   (`?compras=` base64url com {compras:[...]}): fluxo da nota fiscal — Thiago
   manda a foto no chat, Ultron lê e devolve o link, abrir importa pro
-  histórico (sem duplicar) e baixa pendentes de mesmo nome. Mostra também o preço
+  histórico (sem duplicar) e baixa pendentes de mesmo nome. Botão "📷
+  Preencher pela nota fiscal" na aba Compras: foto da nota -> OCR no aparelho
+  (Tesseract.js pt, CDN, internet na primeira leitura) -> tela de revisão
+  editável com nome/marca/quantidade/tamanho-unidade/preço de cada item +
+  mercado e data lidos da nota -> importar (sem duplicar, baixa pendentes).
+  Mostra também o preço
   normalizado (R$/kg ou R$/L). Registros antigos (qtd+unidade) são convertidos
   na leitura. Botão de foto abre câmera/galeria e mostra
   prévia (aviso discreto: em breve preenche sozinho). Histórico agrupado por mês
@@ -38,7 +43,7 @@ Dados em `localStorage` (neste aparelho), sem dados de exemplo.
   com seta ↑↓ e cor, ordenado por maior alta; tocar mostra histórico mês → preço.
 - **Configurações**: nome da pessoa (subtítulo "lista de <nome>") e tema escuro/claro.
 - Instalável (manifest + ícones), service worker com cache
-  `mercado-em-familia-v8-2026-12-25`, assets `?v=8`, atualização automática
+  `mercado-em-familia-v9-2026-12-25`, assets `?v=9`, atualização automática
   via `controllerchange` (mesmo padrão do Meu Repertório).
 
 ## Como testar

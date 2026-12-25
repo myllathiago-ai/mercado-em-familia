@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 <header class="topo">
@@ -68,6 +68,8 @@
   <!-- COMPRAS -->
   <section id="visao-compras" class="oculto">
     <button id="btn-nova-compra" class="btn principal largo" type="button">＋ Registrar compra</button>
+    <button id="btn-nota-fiscal" class="btn largo" type="button">📷 Preencher pela nota fiscal</button>
+    <input id="nota-foto" type="file" accept="image/*" class="oculto">
     <p class="dica">Registre o que pagou em cada produto. É esse histórico que alimenta o comparativo mês a mês.</p>
     <div id="pendentes-preco"></div>
     <div id="historico"></div>
@@ -173,6 +175,28 @@
   </div>
 </div>
 
+<!-- MODAL NOTA FISCAL -->
+<div id="modal-nota" class="modal oculto" role="dialog" aria-modal="true" aria-label="Preencher pela nota fiscal">
+  <div class="modal-caixa">
+    <h2>📷 Nota fiscal</h2>
+    <img id="nota-previa" class="foto-previa oculto" alt="Prévia da nota fiscal">
+    <p id="nota-status" class="dica" role="status"></p>
+    <div id="nota-campos" class="oculto">
+      <div class="linha">
+        <label class="campo"><span>Mercado</span><select id="nota-mercado"></select></label>
+        <label class="campo"><span>Data</span><input id="nota-data" type="date"></label>
+      </div>
+      <p class="dica">Confira o que foi lido — nome, marca, quantidade, tamanho e preço já vêm preenchidos. Corrija o que precisar e desmarque o que não quiser importar.</p>
+      <div id="nota-itens"></div>
+    </div>
+    <p id="nota-erro" class="erro"></p>
+    <div class="modal-acoes">
+      <button id="nota-cancelar" class="btn" type="button">Cancelar</button>
+      <button id="nota-importar" class="btn principal oculto" type="button">Importar itens</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL GENÉRICO -->
 <div id="modal" class="modal oculto" role="dialog" aria-modal="true">
   <div class="modal-caixa">
@@ -182,6 +206,6 @@
   </div>
 </div>
 
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
