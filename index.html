@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mercado em Família</title>
+<meta name="description" content="Lista de compras da família com histórico e comparativo de preços, inclusive offline.">
+<meta name="theme-color" content="#0b1f14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<header class="topo">
+  <div>
+    <h1 id="titulo">Mercado em Família</h1>
+    <p id="subtitulo">mercado da família · preços sob controle</p>
+  </div>
+  <button id="btn-config" class="icone-btn" type="button" aria-label="Configurações">⚙️</button>
+</header>
+
+<nav class="abas" aria-label="Seções">
+  <button type="button" data-visao="lista" class="ativo">🛒 Lista <span id="qtd-lista"></span></button>
+  <button type="button" data-visao="compras">🧾 Compras</button>
+  <button type="button" data-visao="comparativo">📈 Comparativo</button>
+  <button type="button" data-visao="config">Configurações</button>
+</nav>
+
+<main>
+  <!-- LISTA -->
+  <section id="visao-lista">
+    <form id="form-item" class="cartao-form">
+      <input id="item-nome" type="text" maxlength="60" placeholder="O que precisa comprar?" autocomplete="off" required>
+      <div class="linha">
+        <input id="item-qtd" type="text" maxlength="20" placeholder="Qtd (ex.: 2, 1 kg)" autocomplete="off">
+        <input id="item-obs" type="text" maxlength="60" placeholder="Obs. (opcional)" autocomplete="off">
+      </div>
+      <button class="btn principal" type="submit">＋ Adicionar à lista</button>
+    </form>
+    <div class="acoes">
+      <button id="btn-compartilhar" class="btn" type="button">🔗 Compartilhar lista</button>
+      <button id="btn-copiar" class="btn" type="button">📋 Copiar p/ WhatsApp</button>
+      <button id="btn-limpar" class="btn perigo" type="button">Limpar comprados</button>
+    </div>
+    <p id="lista-status" class="status" role="status"></p>
+    <ul id="lista-itens" class="lista"></ul>
+    <p id="lista-vazia" class="vazio oculto">Lista vazia. Adicione o primeiro item aí em cima — durante o mês a família vai completando.</p>
+  </section>
+
+  <!-- COMPRAS -->
+  <section id="visao-compras" class="oculto">
+    <button id="btn-nova-compra" class="btn principal largo" type="button">＋ Registrar compra</button>
+    <p class="dica">Registre o que pagou em cada produto. É esse histórico que alimenta o comparativo mês a mês.</p>
+    <div id="historico"></div>
+    <p id="compras-vazio" class="vazio oculto">Nenhuma compra registrada ainda.</p>
+  </section>
+
+  <!-- COMPARATIVO -->
+  <section id="visao-comparativo" class="oculto">
+    <p class="dica">Preço mais recente contra o anterior, por produto e marca. Toque num produto pra ver o histórico por mês.</p>
+    <ul id="lista-comparativo" class="lista"></ul>
+    <p id="comparativo-vazio" class="vazio oculto">Registre o mesmo produto em duas compras pra começar a comparar.</p>
+  </section>
+
+  <!-- CONFIG -->
+  <section id="visao-config" class="oculto">
+    <div class="cartao-form">
+      <label class="campo"><span>Seu nome</span>
+        <input id="cfg-nome" type="text" maxlength="30" placeholder="Ex.: Thiago"></label>
+      <label class="campo"><span>Tema</span>
+        <select id="cfg-tema">
+          <option value="escuro">Escuro (verde mercado)</option>
+          <option value="claro">Claro</option>
+        </select></label>
+      <p class="dica">As configurações e os dados ficam salvos neste aparelho. A sincronização com a família em tempo real entra numa próxima versão.</p>
+    </div>
+  </section>
+</main>
+
+<footer>Feito pra economizar: quem sabe o preço de ontem não paga qualquer preço hoje.</footer>
+
+<!-- MODAL COMPRA -->
+<div id="modal-compra" class="modal oculto" role="dialog" aria-modal="true" aria-label="Registrar compra">
+  <div class="modal-caixa">
+    <h2 id="mc-titulo">Registrar compra</h2>
+    <button id="mc-foto-btn" class="btn largo" type="button">📷 Fotografar produto / etiqueta</button>
+    <input id="mc-foto" type="file" accept="image/*" capture="environment" class="oculto">
+    <img id="mc-foto-previa" class="foto-previa oculto" alt="Prévia da foto">
+    <p class="dica">📷 Foto: em breve preenche sozinho — por enquanto confira e complete os campos.</p>
+    <label class="campo"><span>Produto *</span>
+      <input id="mc-produto" type="text" maxlength="60" placeholder="Ex.: Arroz branco"></label>
+    <label class="campo"><span>Marca</span>
+      <input id="mc-marca" type="text" maxlength="40" placeholder="Ex.: Camil"></label>
+    <div class="linha">
+      <label class="campo"><span>Quantidade</span>
+        <input id="mc-qtd" type="number" min="0" step="any" inputmode="decimal" value="1"></label>
+      <label class="campo"><span>Unidade</span>
+        <select id="mc-unidade">
+          <option value="un">un</option><option value="kg">kg</option><option value="g">g</option>
+          <option value="L">L</option><option value="ml">ml</option><option value="pacote">pacote</option>
+        </select></label>
+    </div>
+    <label class="campo"><span>Preço pago (por unidade) *</span>
+      <input id="mc-preco" type="number" min="0" step="any" inputmode="decimal" placeholder="Ex.: 24,90"></label>
+    <div class="linha">
+      <label class="campo"><span>Mercado</span>
+        <input id="mc-mercado" type="text" maxlength="40" placeholder="Ex.: Atacadão"></label>
+      <label class="campo"><span>Data</span>
+        <input id="mc-data" type="date"></label>
+    </div>
+    <p id="mc-erro" class="erro"></p>
+    <div class="modal-acoes">
+      <button id="mc-excluir" class="btn perigo oculto" type="button">Excluir</button>
+      <button id="mc-cancelar" class="btn" type="button">Cancelar</button>
+      <button id="mc-salvar" class="btn principal" type="button">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL GENÉRICO -->
+<div id="modal" class="modal oculto" role="dialog" aria-modal="true">
+  <div class="modal-caixa">
+    <h2 id="modal-titulo"></h2>
+    <p id="modal-texto" class="dica"></p>
+    <div id="modal-acoes" class="modal-acoes"></div>
+  </div>
+</div>
+
+<script src="app.js?v=1"></script>
+</body>
+</html>
