@@ -107,3 +107,5 @@ footer{max-width:640px;margin:2rem auto 0;color:var(--muted);font-size:.9rem;tex
 .pilula-sem-preco{background:linear-gradient(120deg,#f59e0b,#fbbf24);color:#451a03}
 .mes-titulo .pendentes-titulo{color:#fbbf24}
 html[data-tema="claro"] .mes-titulo .pendentes-titulo{color:#b45309}
+.linha-voz{display:grid;grid-template-columns:1fr auto;gap:.55rem}
+#btn-voz.ouvindo{background:linear-gradient(120deg,#dc2626,#f87171);color:#fff;border-color:transparent}

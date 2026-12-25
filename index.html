@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <header class="topo">
@@ -48,7 +48,11 @@
         <input id="item-tamanho" type="text" maxlength="20" placeholder="Tamanho (ex.: 5 kg)" autocomplete="off">
       </div>
       <input id="item-obs" type="text" maxlength="60" placeholder="Obs. (opcional)" autocomplete="off">
-      <button class="btn principal" type="submit">＋ Adicionar à lista</button>
+      <div class="linha-voz">
+        <button class="btn principal" type="submit">＋ Adicionar à lista</button>
+        <button id="btn-voz" class="btn" type="button" aria-label="Adicionar ou ticar por voz">🎤 Falar</button>
+      </div>
+      <p class="dica">🎤 Por voz: “adiciona café”, “preciso de leite” ou “comprei arroz” — pode falar vários: “comprei arroz, café e feijão”.</p>
     </form>
     <div class="acoes">
       <button id="btn-compartilhar" class="btn" type="button" aria-label="Compartilhar lista">🔗 Compartilhar</button>
@@ -178,6 +182,6 @@
   </div>
 </div>
 
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

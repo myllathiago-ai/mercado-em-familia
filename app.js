@@ -282,6 +282,116 @@ $('#btn-limpar').addEventListener('click', () => {
   ]);
 });
 
+/* ---------- voz: adicionar ou ticar falando (Thiago, 25/12/2026) ----------
+   "adiciona café" / "preciso de leite" -> entra na lista
+   "comprei arroz" / "peguei café"     -> tica como comprado (fica laranja
+   na aba Compras esperando o preço) ou entra já comprado se não estava.
+   Vários de uma vez: "comprei arroz, café e feijão".
+   Quantidade/tamanho: "comprei dois sacos de arroz de cinco quilos". */
+const NUMEROS_VOZ = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12 };
+function numeroVoz(token) {
+  if (!token) return null;
+  const limpo = normalizar(token).replace(',', '.');
+  if (/^\d+(\.\d+)?$/.test(limpo)) return Number(limpo);
+  return NUMEROS_VOZ[limpo] ?? null;
+}
+function interpretarTrechoVoz(trecho, acaoPadrao) {
+  let texto = ` ${String(trecho).toLowerCase()} `;
+  let acao = acaoPadrao;
+  if (/\b(comprei|compramos|peguei|já comprei)\b/.test(texto)) acao = 'comprado';
+  else if (/\b(adiciona|adicionar|coloca|colocar|põe|poe|preciso|precisa|falta|comprar)\b/.test(texto)) acao = 'adicionar';
+  texto = texto.replace(/\b(comprei|compramos|peguei|já|adiciona|adicionar|coloca|colocar|põe|poe|preciso|precisa|falta|comprar|na lista|por favor)\b/g, ' ');
+  // tamanho: "de cinco quilos", "500 gramas", "2 litros", "900 ml"
+  let tamanho = '';
+  const tam = texto.match(/\b(?:de\s+)?(\d+(?:[.,]\d+)?|um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito|nove|dez)\s*(kg|quilos?|g|gramas?|l|litros?|ml)\b/);
+  if (tam) {
+    const valor = numeroVoz(tam[1]);
+    const unidade = { kg: 'kg', quilo: 'kg', quilos: 'kg', g: 'g', grama: 'g', gramas: 'g', l: 'L', litro: 'L', litros: 'L', ml: 'ml' }[tam[2]];
+    if (valor) tamanho = `${formatarNumero(valor)} ${unidade}`;
+    texto = texto.replace(tam[0], ' ');
+  }
+  // quantidade no começo: "dois sacos de arroz", "3 caixas de leite"
+  let qtd = '';
+  const q = texto.trim().match(/^(\d+(?:[.,]\d+)?|um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze)\s+(sacos?|pacotes?|caixas?|garrafas?|latas?|unidades?|dúzias?|duzias?)?\s*(?:de\s+)?/);
+  if (q && numeroVoz(q[1])) {
+    qtd = String(numeroVoz(q[1]));
+    texto = ` ${texto.trim().slice(q[0].length)} `;
+  }
+  const nome = texto.replace(/\s+/g, ' ').trim().replace(/^de\s+/, '');
+  if (!nome) return null;
+  return { acao, nome: nome.charAt(0).toUpperCase() + nome.slice(1), qtd, tamanho };
+}
+function interpretarComandoVoz(fala) {
+  const trechos = String(fala || '').split(/[,;]|\s+e\s+/i).map((t) => t.trim()).filter(Boolean);
+  const comandos = [];
+  let acaoAtual = 'adicionar';
+  trechos.forEach((trecho) => {
+    const comando = interpretarTrechoVoz(trecho, acaoAtual);
+    if (comando) { comandos.push(comando); acaoAtual = comando.acao; }
+  });
+  return comandos;
+}
+function executarComandosVoz(comandos) {
+  const feitos = [];
+  comandos.forEach((comando) => {
+    const existente = itens.find((i) => normalizar(i.nome) === normalizar(comando.nome))
+      || itens.find((i) => !i.comprado && (normalizar(i.nome).includes(normalizar(comando.nome)) || normalizar(comando.nome).includes(normalizar(i.nome))));
+    if (comando.acao === 'comprado') {
+      if (existente) {
+        if (!existente.comprado) { existente.comprado = true; feitos.push(`✓ ${existente.nome} ticado como comprado`); }
+        else feitos.push(`${existente.nome} já estava comprado`);
+      } else {
+        itens.push({ id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, nome: comando.nome, qtd: comando.qtd, tamanho: comando.tamanho, obs: '', comprado: true });
+        feitos.push(`✓ ${comando.nome} entrou já comprado`);
+      }
+    } else if (existente && !existente.comprado) {
+      feitos.push(`${existente.nome} já estava na lista`);
+    } else {
+      itens.push({ id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, nome: comando.nome, qtd: comando.qtd, tamanho: comando.tamanho, obs: '', comprado: false });
+      feitos.push(`＋ ${comando.nome} na lista`);
+    }
+  });
+  persistir(); renderLista();
+  if (feitos.length) $('#lista-status').textContent = `🎤 ${feitos.join(' · ')}`;
+  return feitos;
+}
+$('#btn-voz').addEventListener('click', () => {
+  if (!listaAtual()) return;
+  const Reconhecimento = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Reconhecimento) {
+    mostrarModal('Voz não disponível aqui 🎤', 'Este navegador não reconhece voz. Abre o app no Chrome do celular, que lá funciona.', [{ rotulo: 'Entendi', classe: 'principal' }]);
+    return;
+  }
+  const botao = $('#btn-voz');
+  const reconhecimento = new Reconhecimento();
+  reconhecimento.lang = 'pt-BR';
+  reconhecimento.interimResults = false;
+  reconhecimento.maxAlternatives = 1;
+  botao.textContent = '🔴 Ouvindo…';
+  botao.classList.add('ouvindo');
+  botao.disabled = true;
+  const encerrar = () => { botao.textContent = '🎤 Falar'; botao.classList.remove('ouvindo'); botao.disabled = false; };
+  reconhecimento.onresult = (evento) => {
+    const fala = evento.results[0][0].transcript;
+    const comandos = interpretarComandoVoz(fala);
+    if (!comandos.length) {
+      mostrarModal('Não entendi 🎤', `Ouvi “${fala}”. Tenta falar assim: “adiciona café” ou “comprei arroz”.`, [{ rotulo: 'Beleza', classe: 'principal' }]);
+      return;
+    }
+    executarComandosVoz(comandos);
+  };
+  reconhecimento.onerror = (evento) => {
+    encerrar();
+    if (evento.error === 'not-allowed' || evento.error === 'service-not-allowed') {
+      mostrarModal('Microfone bloqueado 🎤', 'Permite o microfone pro site nas configurações do navegador e tenta de novo.', [{ rotulo: 'Entendi', classe: 'principal' }]);
+    } else if (evento.error !== 'aborted') {
+      mostrarModal('Não consegui ouvir 🎤', 'Tenta de novo, falando perto do celular: “comprei arroz”.', [{ rotulo: 'Beleza', classe: 'principal' }]);
+    }
+  };
+  reconhecimento.onend = encerrar;
+  try { reconhecimento.start(); } catch { encerrar(); }
+});
+
 /* compartilhar / copiar */
 function codificarLista() {
   const dados = {

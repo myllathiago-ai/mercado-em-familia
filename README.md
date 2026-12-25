@@ -10,7 +10,11 @@ Dados em `localStorage` (neste aparelho), sem dados de exemplo.
   sugere o próximo mês, ✏️ renomeia, 🗑️ exclui. A lista única antiga migra pra
   lista do mês atual. Dentro da lista: adicionar item (nome, quantidade,
   tamanho ex. 5 kg, observação), marcar comprado (risca), remover, limpar
-  comprados. Compartilhar por link (`?lista=` base64url com nome+itens; quem
+  comprados. Botão 🎤 Falar (Web Speech API pt-BR, Chrome Android):
+  "adiciona café"/"preciso de leite" adiciona, "comprei arroz" tica como
+  comprado (ou entra já comprado), vários de uma vez separados por vírgula/"e",
+  quantidade e tamanho falados ("dois sacos de arroz de cinco quilos").
+  Compartilhar por link (`?lista=` base64url com nome+itens; quem
   abre cria a lista ou junta numa existente de mesmo nome) e copiar como texto
   pra WhatsApp com o nome da lista.
 - Ao marcar comprado, oferece registrar o preço (opcional, produto pré-preenchido).
@@ -34,7 +38,7 @@ Dados em `localStorage` (neste aparelho), sem dados de exemplo.
   com seta ↑↓ e cor, ordenado por maior alta; tocar mostra histórico mês → preço.
 - **Configurações**: nome da pessoa (subtítulo "lista de <nome>") e tema escuro/claro.
 - Instalável (manifest + ícones), service worker com cache
-  `mercado-em-familia-v6-2026-12-25`, assets `?v=6`, atualização automática
+  `mercado-em-familia-v7-2026-12-25`, assets `?v=7`, atualização automática
   via `controllerchange` (mesmo padrão do Meu Repertório).
 
 ## Como testar
