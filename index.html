@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <header class="topo">
@@ -40,9 +40,9 @@
       <button class="btn principal" type="submit">＋ Adicionar à lista</button>
     </form>
     <div class="acoes">
-      <button id="btn-compartilhar" class="btn" type="button">🔗 Compartilhar lista</button>
-      <button id="btn-copiar" class="btn" type="button">📋 Copiar p/ WhatsApp</button>
-      <button id="btn-limpar" class="btn perigo" type="button">Limpar comprados</button>
+      <button id="btn-compartilhar" class="btn" type="button" aria-label="Compartilhar lista">🔗 Compartilhar</button>
+      <button id="btn-copiar" class="btn" type="button" aria-label="Copiar lista para o WhatsApp">📋 WhatsApp</button>
+      <button id="btn-limpar" class="btn perigo" type="button" aria-label="Limpar itens comprados">🧹 Limpar</button>
     </div>
     <p id="lista-status" class="status" role="status"></p>
     <ul id="lista-itens" class="lista"></ul>
@@ -151,6 +151,6 @@
   </div>
 </div>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

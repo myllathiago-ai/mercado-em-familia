@@ -51,7 +51,8 @@ html[data-tema="claro"] input[type="date"]{color-scheme:light}
 .btn.principal{background:var(--grad);color:#0b1f14;border-color:transparent}
 .btn.perigo{color:var(--alta);border-color:rgba(248,113,113,.5);background:none}
 .btn.largo{width:100%}
-.acoes{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0 .2rem}
+.acoes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.45rem;margin:.7rem 0 .2rem}
+.acoes .btn{font-size:.82rem;padding:.5rem .35rem;min-height:42px;line-height:1.15;white-space:nowrap}
 .status{color:var(--muted);font-weight:700}
 .dica{color:var(--muted);font-size:.92rem}
 .vazio{color:var(--muted);text-align:center;padding:1.6rem .5rem;font-weight:600}
