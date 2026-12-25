@@ -11,7 +11,11 @@ Dados em `localStorage` (neste aparelho), sem dados de exemplo.
 - Ao marcar comprado, oferece registrar o preço (opcional, produto pré-preenchido).
 - **Compras**: registrar produto, marca, quantidade comprada, tamanho de cada
   embalagem (valor + kg/g/L/ml/un; ex.: 2 sacos de arroz de 5 kg = quantidade 2,
-  tamanho 5 kg), preço de cada um, mercado e data. Mostra também o preço
+  tamanho 5 kg), preço de cada um, mercado (lista suspensa: Barbosa, Flamengo, Vencidinho,
+  Carrefour, Assaí, Atacadão, Pão de Açúcar, Dia, Extra — último usado fica
+  pré-selecionado no próximo registro; botão "Adicionar / editar mercados"
+  salva mercado novo, renomeia — atualizando o histórico — e remove da lista)
+  e data. Mostra também o preço
   normalizado (R$/kg ou R$/L). Registros antigos (qtd+unidade) são convertidos
   na leitura. Botão de foto abre câmera/galeria e mostra
   prévia (aviso discreto: em breve preenche sozinho). Histórico agrupado por mês
@@ -20,7 +24,7 @@ Dados em `localStorage` (neste aparelho), sem dados de exemplo.
   com seta ↑↓ e cor, ordenado por maior alta; tocar mostra histórico mês → preço.
 - **Configurações**: nome da pessoa (subtítulo "lista de <nome>") e tema escuro/claro.
 - Instalável (manifest + ícones), service worker com cache
-  `mercado-em-familia-v2-2026-12-25`, assets `?v=2`, atualização automática
+  `mercado-em-familia-v3-2026-12-25`, assets `?v=3`, atualização automática
   via `controllerchange` (mesmo padrão do Meu Repertório).
 
 ## Como testar

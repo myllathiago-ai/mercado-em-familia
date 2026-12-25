@@ -6,6 +6,18 @@ const salvar = (chave, valor) => localStorage.setItem(chave, JSON.stringify(valo
 let itens = ler('compras:lista', []);
 let compras = ler('compras:historico', []);
 let nome = ler('compras:nome', '');
+/* Mercados que a família usa (lista inicial do Thiago, 25/12/2026).
+   Ele pode adicionar/editar/remover na tela de mercados; a lista fica salva
+   neste aparelho. O último mercado usado fica pré-selecionado no próximo registro. */
+const MERCADOS_PADRAO = ['Barbosa', 'Flamengo', 'Vencidinho', 'Carrefour', 'Assaí', 'Atacadão', 'Pão de Açúcar', 'Dia', 'Extra'];
+let mercados = ler('compras:mercados', null);
+if (!Array.isArray(mercados) || !mercados.length) mercados = [...MERCADOS_PADRAO];
+mercados = [...new Set(mercados.filter((m) => typeof m === 'string' && m.trim()).map((m) => m.trim()))];
+let ultimoMercado = ler('compras:ultimo-mercado', '');
+if (!mercados.includes(ultimoMercado)) {
+  const ultimoRegistro = [...compras].reverse().find((c) => mercados.includes(c.mercado));
+  ultimoMercado = ultimoRegistro ? ultimoRegistro.mercado : '';
+}
 let tema = ler('compras:tema', 'escuro');
 let visao = 'lista';
 let compraEditandoId = null;
@@ -46,6 +58,8 @@ function persistir() {
   salvar('compras:lista', itens);
   salvar('compras:historico', compras);
   salvar('compras:nome', nome);
+  salvar('compras:ultimo-mercado', ultimoMercado);
+  salvar('compras:mercados', mercados);
   salvar('compras:tema', tema);
 }
 
@@ -183,6 +197,94 @@ function verificarListaRecebida() {
 }
 
 /* ---------- compras / histórico ---------- */
+function popularMercados(selecionado = '') {
+  const select = $('#mc-mercado');
+  const atual = selecionado || select.value;
+  select.innerHTML = '';
+  const vazio = document.createElement('option');
+  vazio.value = ''; vazio.textContent = 'Selecionar mercado';
+  select.append(vazio);
+  mercados.forEach((m) => {
+    const opcao = document.createElement('option');
+    opcao.value = m; opcao.textContent = m;
+    select.append(opcao);
+  });
+  if (atual && !mercados.includes(atual)) {
+    const opcao = document.createElement('option');
+    opcao.value = atual; opcao.textContent = atual; opcao.dataset.temporaria = '1';
+    select.append(opcao);
+  }
+  select.value = atual || '';
+}
+function renderListaMercados() {
+  const caixa = $('#lista-mercados');
+  caixa.innerHTML = '';
+  mercados.forEach((mercado) => {
+    const linha = document.createElement('div');
+    linha.className = 'mercado-linha';
+    const campo = document.createElement('input');
+    campo.type = 'text'; campo.maxLength = 40; campo.value = mercado;
+    campo.setAttribute('aria-label', `Nome do mercado ${mercado}`);
+    const salvarBtn = document.createElement('button');
+    salvarBtn.type = 'button'; salvarBtn.className = 'btn'; salvarBtn.textContent = 'Salvar';
+    salvarBtn.addEventListener('click', () => renomearMercado(mercado, campo.value.trim()));
+    const removerBtn = document.createElement('button');
+    removerBtn.type = 'button'; removerBtn.className = 'btn perigo'; removerBtn.textContent = '✕';
+    removerBtn.setAttribute('aria-label', `Remover ${mercado} da lista`);
+    removerBtn.addEventListener('click', () => removerMercado(mercado));
+    linha.append(campo, salvarBtn, removerBtn);
+    caixa.append(linha);
+  });
+}
+function abrirEditarMercados() {
+  $('#mercados-erro').textContent = '';
+  $('#novo-mercado').value = '';
+  renderListaMercados();
+  $('#modal-mercados').classList.remove('oculto');
+}
+function adicionarMercado() {
+  const nomeNovo = $('#novo-mercado').value.trim();
+  if (!nomeNovo) { $('#mercados-erro').textContent = 'Escreva o nome do mercado.'; return; }
+  const existente = mercados.find((m) => normalizar(m) === normalizar(nomeNovo));
+  const mercado = existente || nomeNovo;
+  if (!existente) mercados.push(nomeNovo);
+  ultimoMercado = mercado;
+  persistir(); popularMercados(mercado); renderListaMercados();
+  $('#novo-mercado').value = '';
+  $('#mercados-erro').textContent = existente ? 'Esse mercado já estava na lista — deixei ele selecionado.' : '';
+}
+function renomearMercado(antigo, novo) {
+  if (!novo || novo === antigo) { renderListaMercados(); return; }
+  if (mercados.some((m) => m !== antigo && normalizar(m) === normalizar(novo))) {
+    $('#mercados-erro').textContent = 'Já existe um mercado com esse nome na lista.'; return;
+  }
+  mercados = mercados.map((m) => (m === antigo ? novo : m));
+  compras.forEach((c) => { if (c.mercado === antigo) c.mercado = novo; });
+  if (ultimoMercado === antigo) ultimoMercado = novo;
+  persistir(); popularMercados($('#mc-mercado').value === antigo ? novo : $('#mc-mercado').value);
+  renderListaMercados(); renderCompras();
+}
+function removerMercado(mercado) {
+  mercados = mercados.filter((m) => m !== mercado);
+  if (ultimoMercado === mercado) ultimoMercado = '';
+  persistir();
+  popularMercados($('#mc-mercado').value === mercado ? '' : $('#mc-mercado').value);
+  renderListaMercados();
+}
+$('#mc-editar-mercados').addEventListener('click', abrirEditarMercados);
+$('#btn-mercados-config').addEventListener('click', abrirEditarMercados);
+$('#btn-add-mercado').addEventListener('click', adicionarMercado);
+$('#novo-mercado').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); adicionarMercado(); } });
+$('#mercados-fechar').addEventListener('click', () => $('#modal-mercados').classList.add('oculto'));
+$('#modal-mercados').addEventListener('click', (e) => { if (e.target.id === 'modal-mercados') e.target.classList.add('oculto'); });
+function definirMercadoForm(valor) {
+  // registro antigo com mercado fora da lista: popularMercados mantém o valor
+  // como opção temporária, pra não apagar na edição
+  popularMercados(valor || '');
+}
+$('#mc-mercado').addEventListener('change', (e) => {
+  if (mercados.includes(e.target.value)) { ultimoMercado = e.target.value; persistir(); }
+});
 function abrirFormCompra(compra = null, produtoPreenchido = '', itemLista = null) {
   compraEditandoId = compra?.id || null;
   const d = compra ? dadosCompra(compra) : null;
@@ -197,7 +299,7 @@ function abrirFormCompra(compra = null, produtoPreenchido = '', itemLista = null
   const unidadeLista = tamLista?.[2] ? (tamLista[2].toLowerCase() === 'l' ? 'L' : tamLista[2].toLowerCase()) : 'kg';
   $('#mc-tamanho-unidade').value = d ? d.tamanhoUnidade : unidadeLista;
   $('#mc-preco').value = compra?.preco ?? '';
-  $('#mc-mercado').value = compra?.mercado || '';
+  definirMercadoForm(compra ? (compra.mercado || '') : ultimoMercado);
   $('#mc-data').value = compra?.data || hojeISO();
   $('#mc-erro').textContent = '';
   $('#mc-excluir').classList.toggle('oculto', !compra);
@@ -227,8 +329,9 @@ $('#mc-salvar').addEventListener('click', () => {
   const dados = {
     produto, marca: $('#mc-marca').value.trim(), qtd,
     tamanho, tamanhoUnidade: $('#mc-tamanho-unidade').value,
-    preco, mercado: $('#mc-mercado').value.trim(), data: $('#mc-data').value || hojeISO(),
+    preco, mercado: $('#mc-mercado').value, data: $('#mc-data').value || hojeISO(),
   };
+  if (mercados.includes(dados.mercado)) ultimoMercado = dados.mercado;
   if (compraEditandoId) Object.assign(compras.find((c) => c.id === compraEditandoId), dados);
   else compras.push({ id: `compra-${Date.now()}`, ...dados });
   $('#modal-compra').classList.add('oculto');
@@ -370,6 +473,7 @@ $('#cfg-tema').addEventListener('change', (e) => { tema = e.target.value; persis
 
 /* ---------- início / atualização automática ---------- */
 aplicarConfig();
+popularMercados(ultimoMercado);
 renderLista();
 verificarListaRecebida();
 if ('serviceWorker' in navigator) {

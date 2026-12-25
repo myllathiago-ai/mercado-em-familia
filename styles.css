@@ -96,3 +96,4 @@ footer{max-width:640px;margin:2rem auto 0;color:var(--muted);font-size:.9rem;tex
 .modal-acoes .perigo{margin-right:auto}
 .foto-previa{width:100%;max-height:240px;object-fit:cover;border-radius:16px;border:1px solid var(--borda)}
 .erro{color:var(--alta);font-weight:700;margin:0}
+.mercado-linha{display:grid;grid-template-columns:1fr auto auto;gap:.5rem;margin:.45rem 0}

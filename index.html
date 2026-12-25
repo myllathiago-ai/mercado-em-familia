@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 <header class="topo">
@@ -74,6 +74,7 @@
           <option value="escuro">Escuro (verde mercado)</option>
           <option value="claro">Claro</option>
         </select></label>
+      <button id="btn-mercados-config" class="btn" type="button">✏️ Adicionar / editar mercados</button>
       <p class="dica">As configurações e os dados ficam salvos neste aparelho. A sincronização com a família em tempo real entra numa próxima versão.</p>
     </div>
   </section>
@@ -110,15 +111,33 @@
       <input id="mc-preco" type="number" min="0" step="any" inputmode="decimal" placeholder="Ex.: 24,90"></label>
     <div class="linha">
       <label class="campo"><span>Mercado</span>
-        <input id="mc-mercado" type="text" maxlength="40" placeholder="Ex.: Atacadão"></label>
+        <select id="mc-mercado"></select></label>
       <label class="campo"><span>Data</span>
         <input id="mc-data" type="date"></label>
     </div>
+    <button id="mc-editar-mercados" class="btn" type="button">✏️ Adicionar / editar mercados</button>
     <p id="mc-erro" class="erro"></p>
     <div class="modal-acoes">
       <button id="mc-excluir" class="btn perigo oculto" type="button">Excluir</button>
       <button id="mc-cancelar" class="btn" type="button">Cancelar</button>
       <button id="mc-salvar" class="btn principal" type="button">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL MERCADOS -->
+<div id="modal-mercados" class="modal oculto" role="dialog" aria-modal="true" aria-label="Editar mercados">
+  <div class="modal-caixa">
+    <h2>Mercados</h2>
+    <p class="dica">Adicione um mercado novo ou edite o nome de um que já existe. Fica salvo neste aparelho e já entra na lista de seleção.</p>
+    <div class="linha">
+      <input id="novo-mercado" type="text" maxlength="40" placeholder="Nome do mercado novo" autocomplete="off">
+      <button id="btn-add-mercado" class="btn principal" type="button">＋ Salvar mercado</button>
+    </div>
+    <p id="mercados-erro" class="erro"></p>
+    <div id="lista-mercados"></div>
+    <div class="modal-acoes">
+      <button id="mercados-fechar" class="btn principal" type="button">Pronto</button>
     </div>
   </div>
 </div>
@@ -132,6 +151,6 @@
   </div>
 </div>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
