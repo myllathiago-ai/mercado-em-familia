@@ -19,6 +19,28 @@ const nomeMes = (chave) => {
   const [a, m] = chave.split('-');
   return new Date(Number(a), Number(m) - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 };
+const formatarNumero = (v) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+/* Quantidade comprada é uma coisa; tamanho de cada embalagem é outra.
+   Ex.: 2 sacos de arroz de 5 kg -> qtd 2, tamanho 5 kg.
+   Registros antigos (qtd + unidade) são convertidos na leitura:
+   unidade kg/g/L/ml vira o tamanho de 1 embalagem; un/pacote vira a quantidade. */
+function dadosCompra(c) {
+  if (c.tamanho !== undefined) {
+    return { qtd: Number(c.qtd) || 1, tamanho: c.tamanho ? Number(c.tamanho) : null, tamanhoUnidade: c.tamanhoUnidade || 'kg' };
+  }
+  if (['kg', 'g', 'L', 'ml'].includes(c.unidade)) {
+    return { qtd: 1, tamanho: Number(c.qtd) || null, tamanhoUnidade: c.unidade };
+  }
+  return { qtd: Number(c.qtd) || 1, tamanho: null, tamanhoUnidade: 'kg' };
+}
+const rotuloTamanho = (d) => (d.tamanho ? `${formatarNumero(d.tamanho)} ${d.tamanhoUnidade}` : '');
+function precoNormalizado(preco, d) {
+  if (!d.tamanho) return '';
+  const fatores = { kg: [1, 'kg'], g: [0.001, 'kg'], L: [1, 'L'], ml: [0.001, 'L'] };
+  const f = fatores[d.tamanhoUnidade];
+  if (!f) return '';
+  return `${dinheiro(preco / (d.tamanho * f[0]))}/${f[1]}`;
+}
 
 function persistir() {
   salvar('compras:lista', itens);
@@ -80,7 +102,7 @@ function renderLista() {
     const nomeEl = document.createElement('strong');
     nomeEl.textContent = item.nome;
     info.append(nomeEl);
-    const detalhe = [item.qtd, item.obs].filter(Boolean).join(' · ');
+    const detalhe = [item.qtd && `qtd ${item.qtd}`, item.tamanho, item.obs].filter(Boolean).join(' · ');
     if (detalhe) { const s = document.createElement('small'); s.textContent = detalhe; info.append(s); }
     const remover = document.createElement('button');
     remover.type = 'button'; remover.className = 'remover'; remover.textContent = '✕';
@@ -96,7 +118,7 @@ function alternarComprado(item) {
   if (item.comprado) {
     mostrarModal('Comprado! 🛒', `Quer registrar o preço de “${item.nome}” pro comparativo? Leva 10 segundos.`, [
       { rotulo: 'Agora não' },
-      { rotulo: 'Registrar preço', classe: 'principal', acao: () => abrirFormCompra(null, item.nome) },
+      { rotulo: 'Registrar preço', classe: 'principal', acao: () => abrirFormCompra(null, item.nome, item) },
     ]);
   }
 }
@@ -104,7 +126,7 @@ $('#form-item').addEventListener('submit', (e) => {
   e.preventDefault();
   const nomeItem = $('#item-nome').value.trim();
   if (!nomeItem) return;
-  itens.push({ id: `item-${Date.now()}`, nome: nomeItem, qtd: $('#item-qtd').value.trim(), obs: $('#item-obs').value.trim(), comprado: false });
+  itens.push({ id: `item-${Date.now()}`, nome: nomeItem, qtd: $('#item-qtd').value.trim(), tamanho: $('#item-tamanho').value.trim(), obs: $('#item-obs').value.trim(), comprado: false });
   e.target.reset();
   persistir(); renderLista();
   $('#item-nome').focus();
@@ -119,7 +141,7 @@ $('#btn-limpar').addEventListener('click', () => {
 
 /* compartilhar / copiar */
 function codificarLista() {
-  const dados = itens.filter((i) => !i.comprado).map((i) => ({ n: i.nome, q: i.qtd, o: i.obs }));
+  const dados = itens.filter((i) => !i.comprado).map((i) => ({ n: i.nome, q: i.qtd, t: i.tamanho || '', o: i.obs }));
   const json = JSON.stringify(dados);
   return btoa(String.fromCharCode(...new TextEncoder().encode(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
@@ -138,7 +160,7 @@ $('#btn-compartilhar').addEventListener('click', async () => {
 $('#btn-copiar').addEventListener('click', async () => {
   const pendentes = itens.filter((i) => !i.comprado);
   if (!pendentes.length) { mostrarModal('Lista vazia', 'Nada pendente pra copiar.', [{ rotulo: 'Entendi', classe: 'principal' }]); return; }
-  const texto = `🛒 Lista de compras\n${pendentes.map((i) => `• ${i.nome}${i.qtd ? ` (${i.qtd})` : ''}${i.obs ? ` — ${i.obs}` : ''}`).join('\n')}`;
+  const texto = `🛒 Lista de compras\n${pendentes.map((i) => `• ${i.nome}${[i.qtd && `qtd ${i.qtd}`, i.tamanho].filter(Boolean).length ? ` (${[i.qtd && `qtd ${i.qtd}`, i.tamanho].filter(Boolean).join(' · ')})` : ''}${i.obs ? ` — ${i.obs}` : ''}`).join('\n')}`;
   try { await navigator.clipboard.writeText(texto); mostrarModal('Copiado! 📋', 'Cola no WhatsApp da família.', [{ rotulo: 'Beleza', classe: 'principal' }]); }
   catch { mostrarModal('Copie a lista', texto, [{ rotulo: 'Fechar', classe: 'principal' }]); }
 });
@@ -151,7 +173,7 @@ function verificarListaRecebida() {
   if (!Array.isArray(recebidos) || !recebidos.length) return;
   const limpos = recebidos.slice(0, 200)
     .filter((i) => i && typeof i.n === 'string' && i.n.trim())
-    .map((i) => ({ id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, nome: i.n.trim().slice(0, 60), qtd: String(i.q || '').slice(0, 20), obs: String(i.o || '').slice(0, 60), comprado: false }));
+    .map((i) => ({ id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, nome: i.n.trim().slice(0, 60), qtd: String(i.q || '').slice(0, 20), tamanho: String(i.t || '').slice(0, 20), obs: String(i.o || '').slice(0, 60), comprado: false }));
   if (!limpos.length) return;
   mostrarModal('🎁 Lista recebida', `${limpos.length} item(ns) chegaram pelo link. Quer juntar com a sua lista ou substituir?`, [
     { rotulo: 'Ignorar' },
@@ -161,13 +183,19 @@ function verificarListaRecebida() {
 }
 
 /* ---------- compras / histórico ---------- */
-function abrirFormCompra(compra = null, produtoPreenchido = '') {
+function abrirFormCompra(compra = null, produtoPreenchido = '', itemLista = null) {
   compraEditandoId = compra?.id || null;
+  const d = compra ? dadosCompra(compra) : null;
   $('#mc-titulo').textContent = compra ? 'Editar compra' : 'Registrar compra';
   $('#mc-produto').value = compra?.produto || produtoPreenchido;
   $('#mc-marca').value = compra?.marca || '';
-  $('#mc-qtd').value = compra?.qtd ?? 1;
-  $('#mc-unidade').value = compra?.unidade || 'un';
+  // vindo da lista: aproveita quantidade e tamanho escritos lá (ex.: "2" e "5 kg")
+  const qtdLista = itemLista ? Number(String(itemLista.qtd || '').replace(',', '.').match(/[\d.]+/)?.[0]) : NaN;
+  const tamLista = itemLista ? String(itemLista.tamanho || '').match(/([\d.,]+)\s*(kg|g|L|ml|un)?/i) : null;
+  $('#mc-qtd').value = d ? d.qtd : (qtdLista > 0 ? qtdLista : 1);
+  $('#mc-tamanho').value = d ? (d.tamanho ?? '') : (tamLista ? tamLista[1].replace(',', '.') : '');
+  const unidadeLista = tamLista?.[2] ? (tamLista[2].toLowerCase() === 'l' ? 'L' : tamLista[2].toLowerCase()) : 'kg';
+  $('#mc-tamanho-unidade').value = d ? d.tamanhoUnidade : unidadeLista;
   $('#mc-preco').value = compra?.preco ?? '';
   $('#mc-mercado').value = compra?.mercado || '';
   $('#mc-data').value = compra?.data || hojeISO();
@@ -192,9 +220,13 @@ $('#mc-salvar').addEventListener('click', () => {
   const produto = $('#mc-produto').value.trim();
   const preco = Number(String($('#mc-preco').value).replace(',', '.'));
   const qtd = Number(String($('#mc-qtd').value).replace(',', '.')) || 1;
+  const tamanhoBruto = $('#mc-tamanho').value.trim();
+  const tamanho = tamanhoBruto ? Number(tamanhoBruto.replace(',', '.')) : null;
   if (!produto || !(preco > 0)) { $('#mc-erro').textContent = 'Preencha o produto e um preço válido.'; return; }
+  if (tamanhoBruto && !(tamanho > 0)) { $('#mc-erro').textContent = 'O tamanho precisa ser um número maior que zero (ex.: 5 para 5 kg), ou deixe em branco.'; return; }
   const dados = {
-    produto, marca: $('#mc-marca').value.trim(), qtd, unidade: $('#mc-unidade').value,
+    produto, marca: $('#mc-marca').value.trim(), qtd,
+    tamanho, tamanhoUnidade: $('#mc-tamanho-unidade').value,
     preco, mercado: $('#mc-mercado').value.trim(), data: $('#mc-data').value || hojeISO(),
   };
   if (compraEditandoId) Object.assign(compras.find((c) => c.id === compraEditandoId), dados);
@@ -221,7 +253,7 @@ function renderCompras() {
     porMes.get(chave).push(c);
   });
   porMes.forEach((listaMes, chave) => {
-    const total = listaMes.reduce((soma, c) => soma + c.preco * c.qtd, 0);
+    const total = listaMes.reduce((soma, c) => soma + c.preco * dadosCompra(c).qtd, 0);
     const cab = document.createElement('div');
     cab.className = 'mes-titulo';
     const h = document.createElement('h3'); h.textContent = nomeMes(chave);
@@ -237,7 +269,9 @@ function renderCompras() {
       const nomeEl = document.createElement('strong');
       nomeEl.textContent = c.marca ? `${c.produto} · ${c.marca}` : c.produto;
       const detalhe = document.createElement('small');
-      detalhe.textContent = [`${c.qtd} ${c.unidade}`, formatarData(c.data), c.mercado].filter(Boolean).join(' · ');
+      const d = dadosCompra(c);
+      const rotuloQtd = d.tamanho ? `${formatarNumero(d.qtd)} × ${rotuloTamanho(d)}` : `${formatarNumero(d.qtd)} un`;
+      detalhe.textContent = [rotuloQtd, d.qtd > 1 ? `total ${dinheiro(c.preco * d.qtd)}` : '', precoNormalizado(c.preco, d), formatarData(c.data), c.mercado].filter(Boolean).join(' · ');
       info.append(nomeEl, detalhe);
       const pilula = document.createElement('span');
       pilula.className = 'pilula'; pilula.textContent = dinheiro(c.preco);
@@ -254,8 +288,10 @@ function renderCompras() {
 function agruparProdutos() {
   const grupos = new Map();
   compras.forEach((c) => {
-    const chave = `${normalizar(c.produto)}|${normalizar(c.marca)}|${c.unidade}`;
-    if (!grupos.has(chave)) grupos.set(chave, { chave, produto: c.produto, marca: c.marca, unidade: c.unidade, registros: [] });
+    const d = dadosCompra(c);
+    // tamanho entra na chave: arroz de 1 kg não se compara com saco de 5 kg
+    const chave = `${normalizar(c.produto)}|${normalizar(c.marca)}|${d.tamanho || ''}|${d.tamanho ? d.tamanhoUnidade : ''}`;
+    if (!grupos.has(chave)) grupos.set(chave, { chave, produto: c.produto, marca: c.marca, tamanho: d.tamanho, tamanhoUnidade: d.tamanhoUnidade, registros: [] });
     grupos.get(chave).registros.push(c);
   });
   grupos.forEach((g) => g.registros.sort((a, b) => a.data.localeCompare(b.data)));
@@ -281,11 +317,14 @@ function renderComparativo() {
     li.className = 'item comp-item';
     const info = document.createElement('div'); info.className = 'info';
     const nomeEl = document.createElement('strong');
-    nomeEl.textContent = g.marca ? `${g.produto} · ${g.marca}` : g.produto;
+    const tam = rotuloTamanho(g);
+    nomeEl.textContent = [g.produto, g.marca, tam].filter(Boolean).join(' · ');
     const detalhe = document.createElement('small');
+    const porEmbalagem = tam ? `por embalagem de ${tam}` : 'por unidade';
+    const normalizado = precoNormalizado(g.atual.preco, g);
     detalhe.textContent = g.anterior
-      ? `${dinheiro(g.anterior.preco)} → ${dinheiro(g.atual.preco)} por ${g.unidade} · ${formatarData(g.atual.data)}`
-      : `${dinheiro(g.atual.preco)} por ${g.unidade} · primeiro registro`;
+      ? `${dinheiro(g.anterior.preco)} → ${dinheiro(g.atual.preco)} ${porEmbalagem}${normalizado ? ` (${normalizado})` : ''} · ${formatarData(g.atual.data)}`
+      : `${dinheiro(g.atual.preco)} ${porEmbalagem}${normalizado ? ` (${normalizado})` : ''} · primeiro registro`;
     info.append(nomeEl, detalhe);
     li.append(info);
     if (g.variacao !== null) {

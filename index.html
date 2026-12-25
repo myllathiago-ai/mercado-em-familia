@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=1">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 <header class="topo">
@@ -33,9 +33,10 @@
     <form id="form-item" class="cartao-form">
       <input id="item-nome" type="text" maxlength="60" placeholder="O que precisa comprar?" autocomplete="off" required>
       <div class="linha">
-        <input id="item-qtd" type="text" maxlength="20" placeholder="Qtd (ex.: 2, 1 kg)" autocomplete="off">
-        <input id="item-obs" type="text" maxlength="60" placeholder="Obs. (opcional)" autocomplete="off">
+        <input id="item-qtd" type="text" maxlength="20" placeholder="Quantidade (ex.: 2)" autocomplete="off">
+        <input id="item-tamanho" type="text" maxlength="20" placeholder="Tamanho (ex.: 5 kg)" autocomplete="off">
       </div>
+      <input id="item-obs" type="text" maxlength="60" placeholder="Obs. (opcional)" autocomplete="off">
       <button class="btn principal" type="submit">＋ Adicionar à lista</button>
     </form>
     <div class="acoes">
@@ -93,15 +94,19 @@
     <label class="campo"><span>Marca</span>
       <input id="mc-marca" type="text" maxlength="40" placeholder="Ex.: Camil"></label>
     <div class="linha">
-      <label class="campo"><span>Quantidade</span>
+      <label class="campo"><span>Quantidade comprada</span>
         <input id="mc-qtd" type="number" min="0" step="any" inputmode="decimal" value="1"></label>
-      <label class="campo"><span>Unidade</span>
-        <select id="mc-unidade">
-          <option value="un">un</option><option value="kg">kg</option><option value="g">g</option>
-          <option value="L">L</option><option value="ml">ml</option><option value="pacote">pacote</option>
-        </select></label>
+      <label class="campo"><span>Tamanho de cada um</span>
+        <input id="mc-tamanho" type="number" min="0" step="any" inputmode="decimal" placeholder="Ex.: 5"></label>
     </div>
-    <label class="campo"><span>Preço pago (por unidade) *</span>
+    <label class="campo"><span>Unidade do tamanho</span>
+      <select id="mc-tamanho-unidade">
+        <option value="kg">kg (quilos)</option><option value="g">g (gramas)</option>
+        <option value="L">L (litros)</option><option value="ml">ml (mililitros)</option>
+        <option value="un">un (unidades na embalagem)</option>
+      </select></label>
+    <p class="dica">Ex.: 2 sacos de arroz de 5 kg → quantidade <strong>2</strong>, tamanho <strong>5 kg</strong>. Se não tiver tamanho (ex.: 1 sabonete), deixe o tamanho em branco.</p>
+    <label class="campo"><span>Preço pago (de cada um) *</span>
       <input id="mc-preco" type="number" min="0" step="any" inputmode="decimal" placeholder="Ex.: 24,90"></label>
     <div class="linha">
       <label class="campo"><span>Mercado</span>
@@ -127,6 +132,6 @@
   </div>
 </div>
 
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

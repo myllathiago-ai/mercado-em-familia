@@ -5,19 +5,22 @@ português, visual verde/limão, funciona offline depois da primeira abertura.
 Dados em `localStorage` (neste aparelho), sem dados de exemplo.
 
 ## O que tem na v1
-- **Lista**: adicionar item (nome, quantidade, observação), marcar comprado
+- **Lista**: adicionar item (nome, quantidade, tamanho ex. 5 kg, observação), marcar comprado
   (risca), remover, limpar comprados. Compartilhar por link (`?lista=` base64url;
   quem abre escolhe juntar ou substituir) e copiar como texto pra WhatsApp.
 - Ao marcar comprado, oferece registrar o preço (opcional, produto pré-preenchido).
-- **Compras**: registrar produto, marca, quantidade, unidade (un/kg/g/L/ml/pacote),
-  preço por unidade, mercado e data. Botão de foto abre câmera/galeria e mostra
+- **Compras**: registrar produto, marca, quantidade comprada, tamanho de cada
+  embalagem (valor + kg/g/L/ml/un; ex.: 2 sacos de arroz de 5 kg = quantidade 2,
+  tamanho 5 kg), preço de cada um, mercado e data. Mostra também o preço
+  normalizado (R$/kg ou R$/L). Registros antigos (qtd+unidade) são convertidos
+  na leitura. Botão de foto abre câmera/galeria e mostra
   prévia (aviso discreto: em breve preenche sozinho). Histórico agrupado por mês
   com total gasto; tocar num registro edita/exclui.
-- **Comparativo**: por produto+marca+unidade, preço atual vs anterior, variação %
+- **Comparativo**: por produto+marca+tamanho da embalagem (1 kg não se compara com 5 kg), preço atual vs anterior, variação %
   com seta ↑↓ e cor, ordenado por maior alta; tocar mostra histórico mês → preço.
 - **Configurações**: nome da pessoa (subtítulo "lista de <nome>") e tema escuro/claro.
 - Instalável (manifest + ícones), service worker com cache
-  `mercado-em-familia-v1-2026-12-25`, assets `?v=1`, atualização automática
+  `mercado-em-familia-v2-2026-12-25`, assets `?v=2`, atualização automática
   via `controllerchange` (mesmo padrão do Meu Repertório).
 
 ## Como testar
@@ -26,9 +29,10 @@ cd ~/workspace/lista-compras-pwa
 python3 -m http.server 8000
 # abrir http://localhost:8000 no celular (mesma rede) ou no navegador
 ```
-Publicação (GitHub Pages, como o repertório) ainda não feita — precisa da
-aprovação do Thiago. Ao publicar/atualizar: subir o cache no `sw.js` e o `?v=`
-em `index.html`/`sw.js` juntos.
+Publicado no GitHub Pages (repo público `myllathiago-ai/mercado-em-familia`):
+https://myllathiago-ai.github.io/mercado-em-familia/ — ao atualizar, subir o
+cache no `sw.js` e o `?v=` em `index.html`/`sw.js` juntos e republicar os
+arquivos alterados.
 
 ## O que falta (próximas versões)
 1. **Sincronização em tempo real com a família** (Firebase): precisa o Thiago
