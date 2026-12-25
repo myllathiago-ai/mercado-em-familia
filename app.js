@@ -233,7 +233,8 @@ function renderLista() {
   $('#lista-vazia').classList.toggle('oculto', itens.length > 0);
   const ul = $('#lista-itens');
   ul.innerHTML = '';
-  [...itens].sort((a, b) => Number(a.comprado) - Number(b.comprado)).forEach((item) => {
+  [...itens].sort((a, b) => Number(a.comprado) - Number(b.comprado)
+    || a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' })).forEach((item) => {
     const li = document.createElement('li');
     li.className = `item${item.comprado ? ' comprado' : ''}`;
     const check = document.createElement('button');
@@ -396,7 +397,7 @@ $('#btn-voz').addEventListener('click', () => {
 function codificarLista() {
   const dados = {
     nome: listaAtual()?.nome || '',
-    itens: itens.filter((i) => !i.comprado).map((i) => ({ n: i.nome, q: i.qtd, t: i.tamanho || '', o: i.obs })),
+    itens: itens.filter((i) => !i.comprado).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' })).map((i) => ({ n: i.nome, q: i.qtd, t: i.tamanho || '', o: i.obs })),
   };
   const json = JSON.stringify(dados);
   return btoa(String.fromCharCode(...new TextEncoder().encode(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -414,7 +415,7 @@ $('#btn-compartilhar').addEventListener('click', async () => {
   catch { mostrarModal('Copie o link', link, [{ rotulo: 'Fechar', classe: 'principal' }]); }
 });
 $('#btn-copiar').addEventListener('click', async () => {
-  const pendentes = itens.filter((i) => !i.comprado);
+  const pendentes = itens.filter((i) => !i.comprado).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
   if (!pendentes.length) { mostrarModal('Lista vazia', 'Nada pendente pra copiar.', [{ rotulo: 'Entendi', classe: 'principal' }]); return; }
   const texto = `🛒 ${listaAtual()?.nome || 'Lista de compras'}\n${pendentes.map((i) => `• ${i.nome}${[i.qtd && `qtd ${i.qtd}`, i.tamanho].filter(Boolean).length ? ` (${[i.qtd && `qtd ${i.qtd}`, i.tamanho].filter(Boolean).join(' · ')})` : ''}${i.obs ? ` — ${i.obs}` : ''}`).join('\n')}`;
   try { await navigator.clipboard.writeText(texto); mostrarModal('Copiado! 📋', 'Cola no WhatsApp da família.', [{ rotulo: 'Beleza', classe: 'principal' }]); }
@@ -629,7 +630,7 @@ function itensPendentesPreco() {
   listas.forEach((lista) => lista.itens.forEach((item) => {
     if (item.comprado && !item.compraId) pendentes.push({ lista, item });
   }));
-  return pendentes;
+  return pendentes.sort((a, b) => a.item.nome.localeCompare(b.item.nome, 'pt-BR', { sensitivity: 'base' }));
 }
 function renderPendentesPreco() {
   const pendentes = itensPendentesPreco();

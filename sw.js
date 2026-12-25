@@ -1,10 +1,10 @@
 'use strict';
-const CACHE = 'mercado-em-familia-v7-2026-12-25';
+const CACHE = 'mercado-em-familia-v8-2026-12-25';
 const ARQUIVOS = [
   './',
   './index.html',
-  './styles.css?v=7',
-  './app.js?v=7',
+  './styles.css?v=8',
+  './app.js?v=8',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',

@@ -38,7 +38,7 @@ Dados em `localStorage` (neste aparelho), sem dados de exemplo.
   com seta ↑↓ e cor, ordenado por maior alta; tocar mostra histórico mês → preço.
 - **Configurações**: nome da pessoa (subtítulo "lista de <nome>") e tema escuro/claro.
 - Instalável (manifest + ícones), service worker com cache
-  `mercado-em-familia-v7-2026-12-25`, assets `?v=7`, atualização automática
+  `mercado-em-familia-v8-2026-12-25`, assets `?v=8`, atualização automática
   via `controllerchange` (mesmo padrão do Meu Repertório).
 
 ## Como testar
