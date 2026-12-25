@@ -1054,6 +1054,68 @@ function aplicarConfig() {
 $('#cfg-nome').addEventListener('input', (e) => { nome = e.target.value.trim(); persistir(); aplicarConfig(); });
 $('#cfg-tema').addEventListener('change', (e) => { tema = e.target.value; persistir(); aplicarConfig(); });
 
+/* ---------- backup: exportar / importar tudo ---------- */
+function montarBackup() {
+  const atual = listaAtual();
+  if (atual) atual.itens = itens;
+  return {
+    app: 'mercado-em-familia', versao: 1, exportadoEm: new Date().toISOString(),
+    dados: { listas, compras, mercados, ultimoMercado, nome, tema },
+  };
+}
+function aplicarBackup(backup) {
+  const dados = backup?.dados || backup;
+  if (!dados || !Array.isArray(dados.listas) || !Array.isArray(dados.compras)) return null;
+  listas = dados.listas.filter((l) => l && typeof l.nome === 'string')
+    .map((l) => ({ id: l.id || `lista-${Math.random().toString(36).slice(2, 9)}`, nome: l.nome, criadaEm: l.criadaEm || 0, itens: Array.isArray(l.itens) ? l.itens : [] }));
+  compras = dados.compras.filter((c) => c && typeof c.produto === 'string' && Number(c.preco) > 0);
+  if (Array.isArray(dados.mercados) && dados.mercados.length) {
+    mercados = [...new Set(dados.mercados.filter((m) => typeof m === 'string' && m.trim()).map((m) => m.trim()))];
+  }
+  ultimoMercado = mercados.includes(dados.ultimoMercado) ? dados.ultimoMercado : '';
+  nome = typeof dados.nome === 'string' ? dados.nome : nome;
+  tema = dados.tema === 'claro' ? 'claro' : 'escuro';
+  listaAbertaId = null;
+  itens = [];
+  persistir(); aplicarConfig(); popularMercados(ultimoMercado); renderLista();
+  return { listas: listas.length, compras: compras.length };
+}
+$('#btn-exportar-backup').addEventListener('click', () => {
+  const conteudo = JSON.stringify(montarBackup(), null, 2);
+  const url = URL.createObjectURL(new Blob([conteudo], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `mercado-em-familia-backup-${hojeISO()}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  mostrarModal('Backup exportado 💾', 'Guarda esse arquivo num lugar seguro — Google Drive, ou manda pra você mesmo no WhatsApp. É ele que traz tudo de volta se trocar de aparelho.', [{ rotulo: 'Beleza', classe: 'principal' }]);
+});
+$('#btn-importar-backup').addEventListener('click', () => $('#backup-arquivo').click());
+$('#backup-arquivo').addEventListener('change', async (e) => {
+  const arquivo = e.target.files?.[0];
+  e.target.value = '';
+  if (!arquivo) return;
+  let backup;
+  try { backup = JSON.parse(await arquivo.text()); } catch { backup = null; }
+  const dados = backup?.dados || backup;
+  if (!dados || !Array.isArray(dados.listas) || !Array.isArray(dados.compras)) {
+    mostrarModal('Arquivo não reconhecido 💾', 'Esse arquivo não parece um backup do Mercado em Família. Escolhe o arquivo que você exportou aqui nas Configurações.', [{ rotulo: 'Entendi', classe: 'principal' }]);
+    return;
+  }
+  const quando = backup.exportadoEm ? ` de ${formatarData(String(backup.exportadoEm).slice(0, 10))}` : '';
+  mostrarModal('Importar backup?', `O backup${quando} tem ${dados.listas.length} lista(s) e ${dados.compras.length} compra(s) registrada(s). Importar substitui os dados atuais deste aparelho.`, [
+    { rotulo: 'Cancelar' },
+    { rotulo: 'Importar e substituir', classe: 'principal', acao: () => {
+      const resultado = aplicarBackup(backup);
+      mostrarModal('Backup importado 💾', resultado
+        ? `Pronto: ${resultado.listas} lista(s) e ${resultado.compras} compra(s) restauradas, com mercados e configurações.`
+        : 'Não consegui importar esse backup.', [{ rotulo: 'Beleza', classe: 'principal' }]);
+    } },
+  ]);
+});
+
 /* ---------- início / atualização automática ---------- */
 aplicarConfig();
 popularMercados(ultimoMercado);

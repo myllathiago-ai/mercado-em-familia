@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 <header class="topo">
@@ -95,6 +95,13 @@
         </select></label>
       <button id="btn-mercados-config" class="btn" type="button">✏️ Adicionar / editar mercados</button>
       <p class="dica">As configurações e os dados ficam salvos neste aparelho. A sincronização com a família em tempo real entra numa próxima versão.</p>
+    </div>
+    <div class="cartao-form" style="margin-top:.8rem">
+      <h3 style="margin:.1rem 0">💾 Backup</h3>
+      <p class="dica">Suas listas, o histórico de preços, os mercados e as configurações ficam só neste aparelho. Exporta um backup de vez em quando e guarda no Drive ou no WhatsApp — se trocar de celular ou limpar o navegador, importa de volta e não perde nada.</p>
+      <button id="btn-exportar-backup" class="btn principal" type="button">⬇️ Exportar backup</button>
+      <button id="btn-importar-backup" class="btn" type="button">⬆️ Importar backup</button>
+      <input id="backup-arquivo" type="file" accept=".json,application/json" class="oculto">
     </div>
   </section>
 </main>
@@ -206,6 +213,6 @@
   </div>
 </div>
 
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
