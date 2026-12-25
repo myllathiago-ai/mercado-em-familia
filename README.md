@@ -41,11 +41,12 @@ Dados em `localStorage` (neste aparelho), sem dados de exemplo.
   com total gasto; tocar num registro edita/exclui.
 - **Comparativo**: por produto+marca+tamanho da embalagem (1 kg não se compara com 5 kg), preço atual vs anterior, variação %
   com seta ↑↓ e cor, ordenado por maior alta; tocar mostra histórico mês → preço.
-- **Configurações**: nome da pessoa (subtítulo "lista de <nome>"), tema escuro/claro
+- **Configurações**: nome da pessoa (subtítulo "lista de <nome>"), layout Feira Viva (padrão, escolha do Thiago) / Mercado Fresco /
+  Noite Premium / Clean Azul
   e **Backup**: exportar/importar arquivo JSON com listas, histórico, mercados
   e configurações (importar mostra contagem e substitui após confirmação).
 - Instalável (manifest + ícones), service worker com cache
-  `mercado-em-familia-v10-2026-12-25`, assets `?v=10`, atualização automática
+  `mercado-em-familia-v11-2026-12-25`, assets `?v=11`, atualização automática
   via `controllerchange` (mesmo padrão do Meu Repertório).
 
 ## Como testar

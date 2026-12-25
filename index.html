@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mercado em Família</title>
 <meta name="description" content="Lista de compras da família com histórico e comparativo de preços, inclusive offline.">
-<meta name="theme-color" content="#0b1f14">
+<meta name="theme-color" content="#e8432d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
 <header class="topo">
@@ -88,10 +88,12 @@
     <div class="cartao-form">
       <label class="campo"><span>Seu nome</span>
         <input id="cfg-nome" type="text" maxlength="30" placeholder="Ex.: Thiago"></label>
-      <label class="campo"><span>Tema</span>
+      <label class="campo"><span>Layout</span>
         <select id="cfg-tema">
-          <option value="escuro">Escuro (verde mercado)</option>
-          <option value="claro">Claro</option>
+          <option value="feira">Feira Viva (vermelho e verde)</option>
+          <option value="fresco">Mercado Fresco (creme e verde)</option>
+          <option value="noite">Noite Premium (grafite e dourado)</option>
+          <option value="clean">Clean Azul (branco e azul)</option>
         </select></label>
       <button id="btn-mercados-config" class="btn" type="button">✏️ Adicionar / editar mercados</button>
       <p class="dica">As configurações e os dados ficam salvos neste aparelho. A sincronização com a família em tempo real entra numa próxima versão.</p>
@@ -213,6 +215,6 @@
   </div>
 </div>
 
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

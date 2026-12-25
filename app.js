@@ -22,7 +22,7 @@ if (!mercados.includes(ultimoMercado)) {
   const ultimoRegistro = [...compras].reverse().find((c) => mercados.includes(c.mercado));
   ultimoMercado = ultimoRegistro ? ultimoRegistro.mercado : '';
 }
-let tema = ler('compras:tema', 'escuro');
+let tema = ler('compras:tema', 'feira');
 let visao = 'lista';
 let compraEditandoId = null;
 let vinculoItem = null; // { listaId, itemId } quando o preço vem de um item da lista
@@ -1044,8 +1044,9 @@ $('#nota-importar').addEventListener('click', () => {
 
 /* ---------- configurações ---------- */
 function aplicarConfig() {
+  if (!['feira', 'fresco', 'noite', 'clean'].includes(tema)) tema = 'feira';
   document.documentElement.dataset.tema = tema;
-  document.querySelector('meta[name="theme-color"]').content = tema === 'claro' ? '#f4fbef' : '#0b1f14';
+  document.querySelector('meta[name="theme-color"]').content = { feira: '#e8432d', fresco: '#2e7d32', noite: '#101014', clean: '#0b6bcb' }[tema];
   $('#titulo').textContent = 'Mercado em Família';
   $('#subtitulo').textContent = nome ? `lista de ${nome} · preços sob controle` : 'mercado da família · preços sob controle';
   $('#cfg-nome').value = nome;
@@ -1074,7 +1075,7 @@ function aplicarBackup(backup) {
   }
   ultimoMercado = mercados.includes(dados.ultimoMercado) ? dados.ultimoMercado : '';
   nome = typeof dados.nome === 'string' ? dados.nome : nome;
-  tema = dados.tema === 'claro' ? 'claro' : 'escuro';
+  tema = ['feira', 'fresco', 'noite', 'clean'].includes(dados.tema) ? dados.tema : 'feira';
   listaAbertaId = null;
   itens = [];
   persistir(); aplicarConfig(); popularMercados(ultimoMercado); renderLista();
